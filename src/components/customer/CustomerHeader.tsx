@@ -1,9 +1,12 @@
 
 import Image from 'next/image';
-import Link from 'next/link';
-import { ChevronDown, UserRound } from 'lucide-react';
 
-export default function CustomerNavbar() {
+import {
+  ChevronDown,
+  UserRound,
+} from 'lucide-react';
+
+export default function CustomerHeader() {
   return (
     <header className="h-[68px] w-full border-b border-[#061B3A]/[0.06] bg-white">
       <div className="mx-auto flex h-full w-full items-center justify-between px-6">
@@ -21,19 +24,19 @@ export default function CustomerNavbar() {
 
         {/* Navigation */}
         <nav className="ml-8 flex flex-1 items-center gap-6">
-          <Link
+          <a
             href="/events"
             className="font-['Plus_Jakarta_Sans'] text-xs font-medium text-[#061B3A]"
           >
             Explore Events
-          </Link>
+          </a>
 
-          <Link
+          <a
             href="/help"
             className="font-['Plus_Jakarta_Sans'] text-xs font-medium text-[#061B3A]"
           >
             Help
-          </Link>
+          </a>
         </nav>
 
         {/* Account */}

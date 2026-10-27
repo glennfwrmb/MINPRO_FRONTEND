@@ -1,11 +1,11 @@
 
 'use client';
 
-interface ConfirmSaveModalProps {
+type ConfirmSaveModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
-}
+};
 
 export default function ConfirmSaveModal({
   isOpen,
@@ -26,6 +26,7 @@ export default function ConfirmSaveModal({
         className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
@@ -35,10 +36,12 @@ export default function ConfirmSaveModal({
           ✕
         </button>
 
+        {/* Warning Icon */}
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-xl text-[#FF6B1A]">
           !
         </div>
 
+        {/* Modal Content */}
         <div className="text-center">
           <h2
             id="confirm-save-title"
@@ -52,7 +55,9 @@ export default function ConfirmSaveModal({
           </p>
         </div>
 
+        {/* Modal Actions */}
         <div className="mt-6 flex gap-3">
+          {/* Cancel */}
           <button
             type="button"
             onClick={onClose}
@@ -61,6 +66,7 @@ export default function ConfirmSaveModal({
             Cancel
           </button>
 
+          {/* Confirm Save */}
           <button
             type="button"
             onClick={onConfirm}

@@ -1,6 +1,8 @@
+
 import type { ReactNode } from 'react';
-import CustomerNavbar from '../CustomerNavbar';
-import ProfileTabs from '../ProfileTabs';
+
+import CustomerHeader from '@/components/customer/CustomerHeader';
+import ProfileTabs from '@/components/customer/ProfileTabs';
 
 export default function ProfileLayout({
   children,
@@ -9,9 +11,8 @@ export default function ProfileLayout({
 }) {
   return (
     <main className="min-h-screen bg-[#F6F8FF] text-[#102544]">
-      {/* Hapus baris berikut jika navbar sudah
-          dipasang pada (customer)/layout.tsx */}
-      <CustomerNavbar />
+      {/* Header Jövlen */}
+      <CustomerHeader />
 
       {/* My Account Content */}
       <div className="mx-auto max-w-[1280px] px-5 py-6 md:px-6">
