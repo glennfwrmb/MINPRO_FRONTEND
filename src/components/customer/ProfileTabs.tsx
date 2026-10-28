@@ -1,15 +1,9 @@
-
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import {
-  UserRound,
-  Tag,
-  Ticket,
-  History,
-} from 'lucide-react';
+import { UserRound, Tag, Ticket, History } from 'lucide-react';
 
 export default function ProfileTabs() {
   const pathname = usePathname();
@@ -57,9 +51,9 @@ export default function ProfileTabs() {
 
       {/* Security & Password */}
       <Link
-        href="/profile/security"
+        href="/profile/SecurityPassword"
         className={`flex items-center gap-2 text-xs ${
-          pathname === '/profile/security'
+          pathname === '/profile/SecurityPassword'
             ? 'border-b-2 border-[#FF650F] pb-2 font-semibold text-[#FF650F]'
             : 'py-1 text-[#52688C]'
         }`}
