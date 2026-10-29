@@ -1,16 +1,11 @@
-
 "use client";
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import Link from "next/link";
-import OrganizerProfileTabs from "@/components/organizer/ProfileTabs";
 import {
   Building2,
   Camera,
   Check,
-  ChevronDown,
-  ChevronRight,
   CircleHelp,
   CreditCard,
   FileText,
@@ -61,12 +56,14 @@ export default function OrganizerProfilePage() {
   const [savedLogo, setSavedLogo] = useState<string | null>(null);
 
   const [showSuccess, setShowSuccess] = useState(false);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const updateField = (field: keyof OrganizerForm, value: string) => {
+  const updateField = (
+    field: keyof OrganizerForm,
+    value: string
+  ) => {
     setForm((previous) => ({
       ...previous,
       [field]: value,
@@ -75,12 +72,18 @@ export default function OrganizerProfilePage() {
     setShowSuccess(false);
   };
 
-  const handleLogoChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    if (!["image/jpeg", "image/png", "image/svg+xml"].includes(file.type)) {
+    if (
+      !["image/jpeg", "image/png", "image/svg+xml"].includes(
+        file.type
+      )
+    ) {
       alert("Please upload a JPG, PNG, or SVG image.");
       event.target.value = "";
       return;
@@ -111,7 +114,9 @@ export default function OrganizerProfilePage() {
     setShowConfirmModal(false);
   };
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     if (
@@ -140,125 +145,16 @@ export default function OrganizerProfilePage() {
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#F7F8FC] text-[#071B3A]"
-      style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-    >
-      {/* ================= HEADER ================= */}
-
-      <header className="relative z-20 w-full border-b border-[#EDF0F7] bg-white">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-10 lg:px-16">
-          <div className="flex items-center gap-9">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#071B3A] text-[16px] font-extrabold italic text-white">
-                JL
-              </div>
-
-              <span className="text-[20px] font-extrabold tracking-[-0.5px] text-[#071B3A]">
-                Jovlen
-              </span>
-            </Link>
-
-            <nav className="hidden items-center gap-7 md:flex">
-              <Link
-                href="/events"
-                className="text-[13px] font-medium text-[#44474E] hover:text-[#FE650E]"
-              >
-                Explore Events
-              </Link>
-
-              <Link
-                href="/help"
-                className="text-[13px] font-medium text-[#44474E] hover:text-[#FE650E]"
-              >
-                Help
-              </Link>
-            </nav>
-          </div>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowAccountMenu((previous) => !previous)}
-              className="flex items-center gap-[10px] rounded-full border border-[#E2E8F5] bg-[#F0F4FF] px-[12px] py-[8px]"
-            >
-              <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#FE650E] text-white">
-                <UserRound size={16} />
-              </div>
-
-              <span className="hidden text-[12px] font-semibold text-[#071B3A] sm:block">
-                Apex Marathon Organizers
-              </span>
-
-              <span className="hidden rounded-full bg-[#071B3A] px-[8px] py-[4px] text-[9px] font-bold tracking-[0.4px] text-white lg:block">
-                EVENT ORGANIZER
-              </span>
-
-              <ChevronDown size={14} className="text-[#071B3A]" />
-            </button>
-
-            {showAccountMenu && (
-              <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-[220px] rounded-[10px] border border-[#EDF0F7] bg-white p-[8px] shadow-lg">
-                <Link
-                  href="/organizer/profile"
-                  className="block rounded-[6px] px-[12px] py-[10px] text-[13px] hover:bg-[#F0F4FF]"
-                >
-                  My Account
-                </Link>
-
-                <Link
-                  href="/organizer"
-                  className="block rounded-[6px] px-[12px] py-[10px] text-[13px] hover:bg-[#F0F4FF]"
-                >
-                  Organizer Dashboard
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* ================= ACCOUNT HEADER ================= */}
-
-      <section className="border-b border-[#EDF0F7] bg-white">
-        <div className="mx-auto max-w-[1152px] px-[24px] pt-[24px] lg:px-[0px]">
-          <div className="mb-[10px] flex items-center gap-[5px] text-[12px] text-[#64748B]">
-            <Link href="/" className="hover:text-[#FE650E]">
-              Home
-            </Link>
-
-            <ChevronRight size={12} />
-
-            <span>My Account</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-[12px]">
-            <h1 className="text-[28px] font-extrabold tracking-[-0.7px] text-[#071B3A]">
-              My Account
-            </h1>
-
-            <span className="rounded-full bg-[#071B3A] px-[10px] py-[5px] text-[10px] font-bold tracking-[0.5px] text-white">
-              EVENT ORGANIZER
-            </span>
-          </div>
-
-          <p className="mt-[5px] text-[13px] text-[#64748B]">
-            Manage your organization profile and account information.
-          </p>
-
-          <div className="mt-[30px]">
-            <OrganizerProfileTabs />
-          </div>
-        </div>
-      </section>
-
+    <>
       {/* ================= MAIN ================= */}
 
       <main className="mx-auto max-w-[1152px] px-[24px] pb-[80px] pt-[28px] lg:px-0">
         <form onSubmit={handleSave}>
+
           {/* ================= EDIT PROFILE CARD ================= */}
 
           <section className="rounded-[12px] bg-white px-[40px] pb-[44px] pt-[40px] shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+
             <div className="mb-[36px]">
               <h2 className="text-[26px] font-extrabold tracking-[-0.6px] text-[#071B3A]">
                 Edit Profile
@@ -272,8 +168,11 @@ export default function OrganizerProfilePage() {
             {/* ================= ORGANIZATION LOGO ================= */}
 
             <div className="mb-[28px] flex flex-col gap-[18px] rounded-[12px] bg-[#EEF2FF] px-[20px] py-[18px] sm:flex-row sm:items-center">
+
               <div className="flex min-w-0 flex-1 items-center gap-[18px]">
+
                 <div className="flex h-[100px] w-[100px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[#E5EAF5] bg-white shadow-sm">
+
                   {logo ? (
                     <img
                       src={logo}
@@ -291,18 +190,22 @@ export default function OrganizerProfilePage() {
                       </span>
                     </div>
                   )}
+
                 </div>
 
                 <div className="min-w-0">
                   <h3 className="text-[15px] font-bold text-[#071B3A]">
                     Organization Logo
-                    <span className="ml-[3px] text-red-500">*</span>
+                    <span className="ml-[3px] text-red-500">
+                      *
+                    </span>
                   </h3>
 
                   <p className="mt-[6px] text-[12px] leading-[19px] text-[#64748B]">
                     Required. Recommended size: 400 × 400 px. JPG, PNG, or SVG.
                   </p>
                 </div>
+
               </div>
 
               <input
@@ -321,16 +224,22 @@ export default function OrganizerProfilePage() {
                 <Camera size={15} />
                 Change Logo
               </button>
+
             </div>
 
             {/* ================= PROFILE FORM FIELDS ================= */}
 
             <div className="grid grid-cols-1 gap-x-[24px] gap-y-[22px] md:grid-cols-2">
+
               {/* ORGANIZATION NAME */}
 
               <div>
-                <label htmlFor="organizationName" className={labelClass}>
-                  Organization Name <span className="text-red-500">*</span>
+                <label
+                  htmlFor="organizationName"
+                  className={labelClass}
+                >
+                  Organization Name
+                  <span className="text-red-500"> *</span>
                 </label>
 
                 <div className="relative">
@@ -344,7 +253,10 @@ export default function OrganizerProfilePage() {
                     required
                     value={form.organizationName}
                     onChange={(event) =>
-                      updateField("organizationName", event.target.value)
+                      updateField(
+                        "organizationName",
+                        event.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -354,8 +266,12 @@ export default function OrganizerProfilePage() {
               {/* FULL NAME */}
 
               <div>
-                <label htmlFor="fullName" className={labelClass}>
-                  Full Name <span className="text-red-500">*</span>
+                <label
+                  htmlFor="fullName"
+                  className={labelClass}
+                >
+                  Full Name
+                  <span className="text-red-500"> *</span>
                 </label>
 
                 <div className="relative">
@@ -369,7 +285,10 @@ export default function OrganizerProfilePage() {
                     required
                     value={form.fullName}
                     onChange={(event) =>
-                      updateField("fullName", event.target.value)
+                      updateField(
+                        "fullName",
+                        event.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -385,7 +304,9 @@ export default function OrganizerProfilePage() {
                     className="text-[13px] font-semibold text-[#071B3A]"
                   >
                     NIK (National ID Number)
-                    <span className="ml-[3px] text-red-500">*</span>
+                    <span className="ml-[3px] text-red-500">
+                      *
+                    </span>
                   </label>
 
                   <span className="flex shrink-0 items-center gap-[4px] text-[11px] text-[#64748B]">
@@ -427,7 +348,9 @@ export default function OrganizerProfilePage() {
                     className="text-[13px] font-semibold text-[#071B3A]"
                   >
                     NIB (Business Identification Number)
-                    <span className="ml-[3px] text-red-500">*</span>
+                    <span className="ml-[3px] text-red-500">
+                      *
+                    </span>
                   </label>
 
                   <span className="flex shrink-0 items-center gap-[4px] text-[11px] text-[#64748B]">
@@ -463,8 +386,12 @@ export default function OrganizerProfilePage() {
               {/* PHONE NUMBER */}
 
               <div>
-                <label htmlFor="phoneNumber" className={labelClass}>
-                  Phone Number <span className="text-red-500">*</span>
+                <label
+                  htmlFor="phoneNumber"
+                  className={labelClass}
+                >
+                  Phone Number
+                  <span className="text-red-500"> *</span>
                 </label>
 
                 <div className="relative">
@@ -479,7 +406,10 @@ export default function OrganizerProfilePage() {
                     required
                     value={form.phoneNumber}
                     onChange={(event) =>
-                      updateField("phoneNumber", event.target.value)
+                      updateField(
+                        "phoneNumber",
+                        event.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -512,7 +442,10 @@ export default function OrganizerProfilePage() {
                     id="npwp"
                     value={form.npwp}
                     onChange={(event) =>
-                      updateField("npwp", event.target.value)
+                      updateField(
+                        "npwp",
+                        event.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -522,8 +455,12 @@ export default function OrganizerProfilePage() {
               {/* BUSINESS ADDRESS */}
 
               <div className="md:col-span-2">
-                <label htmlFor="businessAddress" className={labelClass}>
-                  Business Address <span className="text-red-500">*</span>
+                <label
+                  htmlFor="businessAddress"
+                  className={labelClass}
+                >
+                  Business Address
+                  <span className="text-red-500"> *</span>
                 </label>
 
                 <div className="relative">
@@ -538,20 +475,28 @@ export default function OrganizerProfilePage() {
                     rows={3}
                     value={form.businessAddress}
                     onChange={(event) =>
-                      updateField("businessAddress", event.target.value)
+                      updateField(
+                        "businessAddress",
+                        event.target.value
+                      )
                     }
                     className="min-h-[96px] w-full resize-none rounded-[8px] border border-transparent bg-[#EEF2FF] py-[14px] pl-[40px] pr-[14px] text-[13px] font-medium leading-[21px] text-[#071B3A] outline-none focus:border-[#FE650E] focus:bg-white"
                   />
                 </div>
               </div>
+
             </div>
           </section>
 
           {/* ================= ACCOUNT INFORMATION ================= */}
 
           <section className="mt-[40px] rounded-[12px] bg-[#EEF2FF] px-[40px] py-[36px]">
+
             <div className="mb-[24px] flex items-center gap-[9px]">
-              <CircleHelp size={19} className="text-[#071B3A]" />
+              <CircleHelp
+                size={19}
+                className="text-[#071B3A]"
+              />
 
               <h2 className="text-[20px] font-bold tracking-[-0.3px] text-[#071B3A]">
                 Account Information
@@ -559,6 +504,7 @@ export default function OrganizerProfilePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-[16px] md:grid-cols-3">
+
               {/* USERNAME */}
 
               <div className="rounded-[10px] bg-white p-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -567,7 +513,10 @@ export default function OrganizerProfilePage() {
                     Username
                   </label>
 
-                  <UserRound size={14} className="text-[#64748B]" />
+                  <UserRound
+                    size={14}
+                    className="text-[#64748B]"
+                  />
                 </div>
 
                 <div className="rounded-[7px] bg-[#EEF2FF] px-[12px] py-[11px] font-mono text-[12px] font-semibold text-[#071B3A]">
@@ -583,7 +532,10 @@ export default function OrganizerProfilePage() {
                     Email Address
                   </label>
 
-                  <Mail size={14} className="text-[#64748B]" />
+                  <Mail
+                    size={14}
+                    className="text-[#64748B]"
+                  />
                 </div>
 
                 <div className="overflow-hidden text-ellipsis whitespace-nowrap rounded-[7px] bg-[#EEF2FF] px-[12px] py-[11px] text-[12px] font-medium text-[#071B3A]">
@@ -599,7 +551,10 @@ export default function OrganizerProfilePage() {
                     Account Role
                   </label>
 
-                  <Shield size={14} className="text-[#64748B]" />
+                  <Shield
+                    size={14}
+                    className="text-[#64748B]"
+                  />
                 </div>
 
                 <div className="flex min-h-[37px] items-center">
@@ -608,12 +563,14 @@ export default function OrganizerProfilePage() {
                   </span>
                 </div>
               </div>
+
             </div>
           </section>
 
           {/* ================= BOTTOM ACTIONS BAR ================= */}
 
           <div className="mt-[24px] flex min-h-[69px] w-full items-center justify-end gap-[16px] px-[24px]">
+
             <button
               type="button"
               onClick={handleDiscard}
@@ -629,6 +586,7 @@ export default function OrganizerProfilePage() {
               <Save size={15} />
               Save Changes
             </button>
+
           </div>
         </form>
       </main>
@@ -651,6 +609,7 @@ export default function OrganizerProfilePage() {
             aria-describedby="confirm-profile-description"
             className="relative w-full max-w-[448px] rounded-[12px] bg-white p-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.15)]"
           >
+
             {/* HEADER ICON */}
 
             <div className="absolute left-[24px] top-[24px] flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#EFF4FF]">
@@ -694,6 +653,7 @@ export default function OrganizerProfilePage() {
             {/* BACKGROUND + BORDER INFORMATION */}
 
             <div className="rounded-[12px] border border-[#DEE9FC] bg-[#EFF4FF] px-[16px] py-[12px]">
+
               {/* ORGANIZATION NAME ROW */}
 
               <div className="flex min-h-[18px] items-center justify-between gap-[12px]">
@@ -717,11 +677,13 @@ export default function OrganizerProfilePage() {
                   {form.fullName}
                 </span>
               </div>
+
             </div>
 
             {/* MODAL ACTIONS CONTAINER */}
 
             <div className="mt-[12px] flex min-h-[41px] w-full flex-wrap items-center justify-end gap-[7.99px] py-[4px]">
+
               {/* CANCEL BUTTON */}
 
               <button
@@ -747,6 +709,7 @@ export default function OrganizerProfilePage() {
 
                 <span>Confirm &amp; Save</span>
               </button>
+
             </div>
           </div>
         </div>
@@ -783,6 +746,6 @@ export default function OrganizerProfilePage() {
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
