@@ -3,6 +3,10 @@
 
 import { useState } from "react";
 
+// ========================================
+// TYPE DATA COUPON
+// ========================================
+
 type Coupon = {
   discount: number;
   code: string;
@@ -15,50 +19,81 @@ type Coupon = {
   totalUses: number;
 };
 
+// ========================================
+// CUSTOMER COUPONS PAGE
+// ========================================
+
 export default function CouponsPage() {
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(
+    null
+  );
 
-  // DATA SEMENTARA UNTUK MENCOBA TAMPILAN FIGMA
-  const coupons: Coupon[] = [
-    {
-      discount: 10,
-      code: "REFERRAL-WELCOME10",
-      title: "Referral Reward",
-      description:
-        "Received by using a referral code during registration",
-      status: "ACTIVE",
-      validFrom: "Oct 01, 2026",
-      validUntil: "Jan 01, 2027",
-      remainingUses: 1,
-      totalUses: 1,
-    },
-  ];
+  // ========================================
+  // DATA COUPONS
+  // ========================================
 
-  // Untuk mencoba Empty State, ubah menjadi:
-  // const coupons: Coupon[] = [];
+  // Untuk sekarang data dikosongkan.
+  // Tujuannya agar halaman menampilkan
+  // desain "No Reward Coupons Yet".
+  //
+  // Saat implementasi backend nanti,
+  // data ini diganti dengan hasil API.
+  //
+  // Contoh:
+  // const coupons = dataDariAPI;
+
+  const coupons: Coupon[] = [];
+
+  // ========================================
+  // FILTER ACTIVE COUPONS
+  // ========================================
+
+  // Menghitung jumlah kupon dengan status ACTIVE.
+  //
+  // Jika coupons kosong:
+  // activeCoupons.length = 0
+  //
+  // Jika ada 1 kupon ACTIVE:
+  // activeCoupons.length = 1
 
   const activeCoupons = coupons.filter(
     (coupon) => coupon.status === "ACTIVE"
   );
 
+  // ========================================
+  // COPY COUPON CODE
+  // ========================================
+
   const handleCopy = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
+
+      setCopiedCode(code);
 
       window.setTimeout(() => {
-        setCopied(false);
+        setCopiedCode((current) =>
+          current === code ? null : current
+        );
       }, 2000);
     } catch (error) {
-      console.error("Failed to copy coupon code:", error);
+      console.error(
+        "Failed to copy coupon code:",
+        error
+      );
     }
   };
 
   return (
     <>
-      {/* SECTION 1: SYSTEM REWARD COUPONS */}
+      {/* ========================================
+          SECTION 1: SYSTEM REWARD COUPONS
+      ======================================== */}
+
       <section>
-        {/* SECTION HEADER */}
+        {/* ========================================
+            SECTION HEADER
+        ======================================== */}
+
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D9E3F6] pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
@@ -72,10 +107,17 @@ export default function CouponsPage() {
             </div>
 
             <p className="mt-1 text-[13px] leading-[20px] text-[#4D5E81]">
-              Receive a 10% discount coupon when you register using
-              a valid referral code. Valid for 3 months.
+              Receive a 10% discount coupon when you
+              register using a valid referral code.
+              Valid for 3 months.
             </p>
           </div>
+
+          {/* ========================================
+              ACTIVE COUPON COUNT
+          ======================================== */}
+
+          {/* Jumlah kupon aktif otomatis mengikuti data */}
 
           <div className="flex items-center gap-2 rounded-full bg-[#E7EEFF] px-4 py-2">
             <svg
@@ -94,6 +136,7 @@ export default function CouponsPage() {
                 stroke="#EA580C"
                 strokeWidth="2"
               />
+
               <path
                 d="M8 7V5M16 7V5M4 11H20"
                 stroke="#EA580C"
@@ -109,15 +152,44 @@ export default function CouponsPage() {
           </div>
         </div>
 
-        {/* COUPON LIST OR EMPTY STATE */}
+        {/* ========================================
+            CONDITIONAL RENDERING
+        ======================================== */}
+
+        {/* 
+          PENGKONDISIAN UTAMA:
+
+          coupons.length > 0
+
+          Jika TRUE:
+          Ada data kupon, tampilkan kartu kupon.
+
+          Jika FALSE:
+          Tidak ada data kupon, tampilkan
+          desain "No Reward Coupons Yet".
+        */}
+
         {coupons.length > 0 ? (
+          // ========================================
+          // KONDISI 1: DATA COUPON TERSEDIA
+          // ========================================
+
+          // Bagian ini hanya muncul jika
+          // array coupons memiliki data.
+          //
+          // Desain kartu kupon tetap disimpan.
+          // Nantinya isi kartu mengikuti API backend.
+
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {coupons.map((coupon) => (
               <article
                 key={coupon.code}
                 className="w-full max-w-[370px] overflow-hidden rounded-[12px] border border-[#E7EEFF] bg-white shadow-[0_4px_16px_rgba(6,27,58,0.06)]"
               >
-                {/* DISCOUNT HEADER */}
+                {/* ========================================
+                    DISCOUNT HEADER
+                ======================================== */}
+
                 <div className="flex min-h-[112px] items-center justify-between bg-[#FF5C0A] px-6 py-5">
                   <div>
                     <p className="text-[48px] font-extrabold leading-[52px] tracking-[-2px] text-white">
@@ -129,6 +201,8 @@ export default function CouponsPage() {
                     </p>
                   </div>
 
+                  {/* COUPON STATUS */}
+
                   <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                     <span className="h-[7px] w-[7px] rounded-full bg-[#22C55E]" />
 
@@ -138,9 +212,13 @@ export default function CouponsPage() {
                   </div>
                 </div>
 
-                {/* COUPON BODY */}
+                {/* ========================================
+                    COUPON BODY
+                ======================================== */}
+
                 <div className="p-6">
                   {/* COUPON TITLE */}
+
                   <div className="mb-4">
                     <h3 className="text-[20px] font-extrabold leading-[28px] text-[#061B3A]">
                       {coupon.title}
@@ -151,7 +229,10 @@ export default function CouponsPage() {
                     </p>
                   </div>
 
-                  {/* COUPON CODE BOX */}
+                  {/* ========================================
+                      COUPON CODE BOX
+                  ======================================== */}
+
                   <div className="flex items-center justify-between gap-3 rounded-[10px] bg-[#EDF2FF] p-4">
                     <div className="min-w-0 flex-1">
                       <p className="mb-1 text-[10px] font-medium tracking-[0.5px] text-[#4D5E81]">
@@ -164,9 +245,12 @@ export default function CouponsPage() {
                     </div>
 
                     {/* COPY BUTTON */}
+
                     <button
                       type="button"
-                      onClick={() => handleCopy(coupon.code)}
+                      onClick={() =>
+                        handleCopy(coupon.code)
+                      }
                       className="flex h-[40px] shrink-0 items-center justify-center gap-[6px] rounded-[9999px] bg-[#061B3A] px-[16px] text-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-opacity hover:opacity-90"
                     >
                       <svg
@@ -185,6 +269,7 @@ export default function CouponsPage() {
                           stroke="white"
                           strokeWidth="2"
                         />
+
                         <path
                           d="M16 8V5C16 3.9 15.1 3 14 3H6C4.9 3 4 3.9 4 5V15C4 16.1 4.9 17 6 17H8"
                           stroke="white"
@@ -193,14 +278,20 @@ export default function CouponsPage() {
                       </svg>
 
                       <span className="text-[12px] font-bold leading-[16px] tracking-[0.24px]">
-                        {copied ? "Copied!" : "Copy"}
+                        {copiedCode === coupon.code
+                          ? "Copied!"
+                          : "Copy"}
                       </span>
                     </button>
                   </div>
 
-                  {/* VALIDITY AND REMAINING */}
+                  {/* ========================================
+                      VALIDITY AND REMAINING
+                  ======================================== */}
+
                   <div className="mt-4 flex gap-[8px] border-t border-[#D9E3F6] pt-[4px]">
                     {/* LEFT: VALIDITY PERIOD */}
+
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-medium leading-[14px] tracking-[0.5px] text-[#4D5E81]">
                         Validity Period
@@ -208,12 +299,14 @@ export default function CouponsPage() {
 
                       <div className="pt-[2px]">
                         <p className="text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-[#061B3A]">
-                          {coupon.validFrom} – {coupon.validUntil}
+                          {coupon.validFrom} –{" "}
+                          {coupon.validUntil}
                         </p>
                       </div>
                     </div>
 
                     {/* RIGHT: REMAINING */}
+
                     <div className="min-w-0 flex-1 text-right">
                       <p className="text-[10px] font-medium leading-[14px] tracking-[0.5px] text-[#4D5E81]">
                         Remaining
@@ -221,7 +314,8 @@ export default function CouponsPage() {
 
                       <div className="pt-[2px]">
                         <p className="text-[12px] font-bold leading-[16px] tracking-[0.24px] text-[#EA580C]">
-                          {coupon.remainingUses} / {coupon.totalUses} Use
+                          {coupon.remainingUses} /{" "}
+                          {coupon.totalUses} Use
                         </p>
                       </div>
                     </div>
@@ -231,10 +325,25 @@ export default function CouponsPage() {
             ))}
           </div>
         ) : (
-          /* EMPTY STATE - SESUAI REFERENSI FIGMA */
+          // ========================================
+          // KONDISI 2: DATA COUPON KOSONG
+          // ========================================
+
+          // Jika coupons.length === 0:
+          //
+          // - Tidak menampilkan kartu kupon.
+          // - Menampilkan "No Reward Coupons Yet".
+          // - Jumlah active coupon menjadi 0.
+          //
+          // Ini adalah tampilan awal sebelum
+          // customer memperoleh referral coupon.
+
           <div className="mt-6 flex min-h-[273px] w-full items-center justify-center">
             <div className="flex min-h-[273px] w-full max-w-[576px] flex-col items-center justify-center rounded-[12px] border border-[#D9E3F6]/50 bg-white px-[64px] py-[24px] text-center shadow-[0_2px_8px_rgba(6,27,58,0.03)]">
-              {/* TICKET ICON CONTAINER */}
+              {/* ========================================
+                  EMPTY STATE ICON
+              ======================================== */}
+
               <div className="flex h-[64px] w-[64px] items-center justify-center rounded-full border border-[#DEE9FC] bg-[#EFF4FF]">
                 <svg
                   width="27"
@@ -249,6 +358,7 @@ export default function CouponsPage() {
                     strokeWidth="1.8"
                     strokeLinejoin="round"
                   />
+
                   <path
                     d="M15 5V7M15 10V12M15 15V17M15 19V20"
                     stroke="#4D5E81"
@@ -258,12 +368,18 @@ export default function CouponsPage() {
                 </svg>
               </div>
 
-              {/* EMPTY STATE TITLE */}
+              {/* ========================================
+                  EMPTY STATE TITLE
+              ======================================== */}
+
               <h3 className="mt-4 text-[20px] font-bold leading-[28px] text-[#061B3A]">
                 No Reward Coupons Yet
               </h3>
 
-              {/* EMPTY STATE DESCRIPTION */}
+              {/* ========================================
+                  EMPTY STATE DESCRIPTION
+              ======================================== */}
+
               <p className="mt-2 text-[14px] leading-[22.8px] text-[#4D5E81]">
                 You don&apos;t have any reward coupons yet.
               </p>
