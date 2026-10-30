@@ -1,15 +1,10 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  ChevronDown,
-  ChevronRight,
-  UserRound,
-} from "lucide-react";
+import { useState } from 'react';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, UserRound } from 'lucide-react';
 
-import OrganizerProfileTabs from "@/components/organizer/ProfileTabs";
+import OrganizerProfileTabs from './OrganizerProfileTab';
 
 export default function OrganizerProfileLayout({
   children,
@@ -17,12 +12,9 @@ export default function OrganizerProfileLayout({
   children: React.ReactNode;
 }) {
   const [showAccountMenu, setShowAccountMenu] = useState(false);
-  const pathname = usePathname();
 
   const subtitle =
-    pathname === "/organizer/profile"
-      ? "Manage your organization profile and account information."
-      : "Manage your organizer profile, event vouchers, and security settings.";
+    'Manage your organization profile, bank accounts, and security settings.';
 
   return (
     <div
@@ -64,9 +56,7 @@ export default function OrganizerProfileLayout({
           <div className="relative">
             <button
               type="button"
-              onClick={() =>
-                setShowAccountMenu((previous) => !previous)
-              }
+              onClick={() => setShowAccountMenu((previous) => !previous)}
               aria-expanded={showAccountMenu}
               className="flex items-center gap-[10px] rounded-full border border-[#E2E8F5] bg-[#F0F4FF] px-[12px] py-[8px]"
             >
@@ -82,10 +72,7 @@ export default function OrganizerProfileLayout({
                 EVENT ORGANIZER
               </span>
 
-              <ChevronDown
-                size={14}
-                className="text-[#071B3A]"
-              />
+              <ChevronDown size={14} className="text-[#071B3A]" />
             </button>
 
             {showAccountMenu && (
@@ -141,9 +128,7 @@ export default function OrganizerProfileLayout({
 
           {/* DESCRIPTION */}
 
-          <p className="mt-[5px] text-[13px] text-[#64748B]">
-            {subtitle}
-          </p>
+          <p className="mt-[5px] text-[13px] text-[#64748B]">{subtitle}</p>
 
           {/* ================= PROFILE TABS ================= */}
 
