@@ -1,5 +1,4 @@
-
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import OrganizerNavbar from "./OrganizerNavbar";
 import OrganizerSidebar from "./OrganizerSidebar";
@@ -18,7 +17,9 @@ export default function OrganizerLayout({
       <div className="flex flex-col md:flex-row">
 
         {/* SIDEBAR: digunakan bersama semua halaman EO */}
-        <OrganizerSidebar />
+        <Suspense fallback={null}>
+          <OrganizerSidebar />
+        </Suspense>
 
         {/* KONTEN: berubah sesuai halaman yang dibuka */}
         <main className="min-w-0 flex-1 px-4 py-7 sm:px-6 lg:px-10">
