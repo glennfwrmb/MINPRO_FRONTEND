@@ -3,9 +3,9 @@ export default function ResetPassword() {
     // RESET PASSWORD MAIN CONTENT CARD
     <div className="flex flex-row items-center justify-center w-full min-h-screen px-6 py-6">
       {/* BACKGROUND + BORDER */}
-      <div className="relative flex flex-col items-start w-115 h-fit gap-y-8 px-10 py-10 rounded-2xl bg-white border border-[#E85D2A]/80">
+      <div className="relative flex flex-col items-start w-100 h-fit gap-y-8 px-5 py-6 rounded-2xl bg-white border border-[#E2E8F0]/90">
         {/* OVERLAY + SHADOW */}
-        <div className="absolute top-0 left-0 w-115 h-fit rounded-2xl bg-white/[0.002] shadow-[0px_4px_24px_-4px_#0F172A0F] pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl bg-white/[0.002] shadow-[0px_4px_24px_-4px_#0F172A0F] pointer-events-none" />
         {/* CARD HEADER */}
         <header className="relative flex flex-col items-start w-full h-fit gap-y-1.75">
           {/* HEADING 1 */}
