@@ -1,459 +1,428 @@
+import Link from 'next/link';
 
-"use client";
-
-import { useState } from "react";
-import {
-  Copy,
-  LockKeyhole,
-  UserRound,
-  Save,
-  Phone,
-  CalendarDays,
-  ContactRound,
-  Camera,
-  Upload,
-} from "lucide-react";
-
-// ========================================
-// ACCOUNT INFORMATION
-// ========================================
-
-type AccountInformationProps = {
-  username: string;
-  setUsername: (value: string) => void;
-  email: string;
-  setEmail: (value: string) => void;
-  referralCode: string;
-};
-
-function AccountInformation({
-  username,
-  setUsername,
-  email,
-  setEmail,
-  referralCode,
-}: AccountInformationProps) {
-  const inputClass =
-    "h-9 w-full rounded-md border border-transparent bg-[#EEF3FF] px-3 text-xs text-[#24334F] outline-none transition focus:border-[#FF650F] focus:ring-2 focus:ring-[#FF650F]/10";
-
-  const labelClass =
-    "mb-1 block text-[11px] font-semibold text-[#172B4D]";
-
-  async function handleCopyReferralCode() {
-    try {
-      await navigator.clipboard.writeText(referralCode);
-    } catch {
-      window.prompt("Copy referral code:", referralCode);
-    }
-  }
-
+export default function CustomerProfile() {
   return (
-    <section className="border-b border-[#E7ECF7] py-5">
-      <h3 className="mb-4 text-sm font-semibold">
-        Account Information
-      </h3>
-
-      <div className="space-y-3">
-        {/* Username */}
-        <label className="block">
-          <span className={labelClass}>
-            Username <span className="text-[#FF650F]">*</span>
-          </span>
-
-          <input
-            type="text"
-            className={inputClass}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </label>
-
-        {/* Email Address & Role */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label>
-            <span className={labelClass}>
-              Email Address{" "}
-              <span className="text-[#FF650F]">*</span>
-            </span>
-
-            <input
-              type="email"
-              className={inputClass}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-
-          {/* Role - Read Only */}
-          <div>
-            <span className={labelClass}>Role</span>
-
-            <div className="flex h-9 items-center justify-between rounded-md border border-[#E1E7F0] bg-[#F1F4F9] px-3">
-              <span className="flex items-center gap-2 text-[10px] font-semibold text-[#40516D]">
-                <span className="h-2 w-2 rounded-full bg-[#FF650F]" />
-                CUSTOMER
-              </span>
-
-              <span className="text-[9px] text-[#8A9BB5]">
-                READ-ONLY
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Referral Code */}
-        <div>
-          <div className="mb-1 flex items-center justify-between">
-            <span className={labelClass}>
-              Referral Code
-            </span>
-
-            <span className="text-[10px] text-[#8A9BB5]">
-              Permanent code
-            </span>
-          </div>
-
-          <div className="flex gap-2">
-            <div className="flex h-9 min-w-0 flex-1 items-center justify-between rounded-md border border-[#E1E7F0] bg-[#F1F4F9] px-3">
-              <span className="truncate text-[10px] font-bold tracking-wider text-[#40516D]">
-                {referralCode}
-              </span>
-
-              <LockKeyhole
-                size={12}
-                className="shrink-0 text-[#8A9BB5]"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyReferralCode}
-              className="flex h-9 items-center gap-1.5 rounded-md border border-[#E1E7F0] bg-[#F8FAFF] px-3 text-[11px] font-semibold text-[#40516D] hover:bg-[#EEF3FF]"
+    // MAIN
+    <main className="flex flex-col items-start w-full h-fit pt-16 pb-3.5 bg-[#F8F9FF]">
+      {/* CONTAINER */}
+      <div className="flex flex-col items-center w-full h-fit gap-y-6 px-8 pt-4 pb-6">
+        {/* BACKGROUND + BORDER + SHADOW */}
+        <div className="flex flex-col items-start w-full h-14 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A,0px_1px_3px_0px_#061B3A05]">
+          {/* NAV - PROFILE TABS */}
+          <nav className="flex flex-row items-center justify-start w-full h-fit gap-x-10 px-6 py-0 overflow-hidden">
+            {/* PROFILE TAB */}
+            <Link
+              href="/profile"
+              className="flex flex-row items-center h-fit py-4 border-b-2 border-[#FF6B1A]"
             >
-              <Copy size={12} />
-              Copy
-            </button>
+              <span className="font-sans font-bold text-sm leading-5 tracking-[0.14px] text-[#FF6B1A]">
+                Profile
+              </span>
+            </Link>
+
+            {/* REFERRALS & POINTS TAB */}
+            <Link
+              href="/profile/referrals"
+              className="flex flex-row items-center h-fit py-4 border-b-2 border-transparent"
+            >
+              <span className="font-sans font-normal text-sm leading-5 tracking-[0.14px] text-[#52688C]">
+                Referrals &amp; Points
+              </span>
+            </Link>
+
+            {/* COUPONS & REWARDS TAB */}
+            <Link
+              href="/profile/coupons"
+              className="flex flex-row items-center h-fit py-4 border-b-2 border-transparent"
+            >
+              <span className="font-sans font-normal text-sm leading-5 tracking-[0.14px] text-[#52688C]">
+                Coupons &amp; Rewards
+              </span>
+            </Link>
+
+            {/* SECURITY & PASSWORD TAB */}
+            <Link
+              href="/profile/SecurityPassword"
+              className="flex flex-row items-center h-fit py-4 border-b-2 border-transparent"
+            >
+              <span className="font-sans font-normal text-sm leading-5 tracking-[0.14px] text-[#52688C]">
+                Security &amp; Password
+              </span>
+            </Link>
+          </nav>
+        </div>
+        {/* FORM - EDIT PROFILE */}
+        <div className="relative flex flex-col items-start w-4xl h-fit gap-y-6 px-6 py-6 rounded-xl bg-white">
+          {/* FORM:SHADOW */}
+          <div className="absolute inset-0 rounded-xl bg-white/[0.002] shadow-[0px_4px_16px_-2px_#061B3A0A,0px_1px_3px_0px_#061B3A05] pointer-events-none" />
+          {/* HORIZONTAL BORDER */}
+          <div className="flex flex-col items-start w-full h-fit gap-y-1 pb-4 border-b-2 border-[#EFF4FF]">
+            {/* HEADING 2 */}
+            <h2 className="flex flex-col items-start w-full h-fit">
+              <span className="w-full h-fit font-sans font-semibold text-xl leading-7 tracking-[-0.5px] text-[#061B3A]">
+                Edit Profile
+              </span>
+            </h2>
+
+            {/* CONTAINER - DESCRIPTION */}
+            <div className="flex flex-col items-start w-full h-fit">
+              <p className="w-full h-fit font-sans font-normal text-sm leading-5 tracking-normal text-[#4D5E81]">
+                Edit your personal information and profile picture.
+              </p>
+            </div>
+          </div>
+          {/* HORIZONTAL BORDER - PROFILE PHOTO */}
+          <div className="flex flex-row items-center justify-start w-full h-fit gap-x-6 pb-4 border-2 border-[#EFF4FF]">
+            {/* CONTAINER */}
+            <div className="flex flex-col items-start w-fit h-fit">
+              {/* BACKGROUND + SHADOW */}
+              <div className="flex flex-col items-start justify-start w-24 h-24 px-1 py-1 rounded-full bg-[#C6D7FF] shadow-[0px_0px_0px_4px_#EFF4FF,0px_4px_6px_-1px_#0000001A,0px_2px_4px_-2px_#0000001A]">
+                {/* PROFILE PICTURE */}
+                <div className="flex flex-row items-center justify-center w-full h-full rounded-full overflow-hidden bg-[#EFF4FF]">
+                  {/* AVATAR / PHOTO PREVIEW */}
+                </div>
+              </div>
+            </div>
+
+            {/* CHANGE PHOTO CONTAINER */}
+            <div className="flex flex-col items-start w-fit h-fit gap-y-1">
+              {/* CONTAINER - CHANGE PHOTO BUTTON */}
+              <div className="flex flex-row items-center justify-start w-fit h-fit">
+                {/* LABEL - CHANGE PHOTO */}
+                <label
+                  htmlFor="profilePhoto"
+                  className="flex flex-row items-center justify-start w-fit h-fit gap-x-1 px-4 py-1 rounded-md bg-[#E6EEFF] cursor-pointer"
+                >
+                  {/* CONTAINER - ICON */}
+                  <div className="flex flex-col items-start w-fit h-fit">
+                    {/* ICON - UPLOAD */}
+                    <img
+                      src="/upload.svg"
+                      alt="Upload Photo"
+                      className="w-[10.67px] h-[10.67px] object-contain shrink-0"
+                    />
+                  </div>
+
+                  {/* CONTAINER - TEXT */}
+                  <div className="flex flex-col items-start w-fit h-fit">
+                    {/* TEXT - CHANGE PHOTO */}
+                    <span className="font-sans font-bold text-sm leading-4 tracking-[0.24px] text-[#061B3A]">
+                      Change Photo
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* INPUT FILE */}
+              <input
+                type="file"
+                id="profilePhoto"
+                name="profilePhoto"
+                accept="image/jpeg,image/png"
+                className="hidden"
+              />
+
+              {/* DESCRIPTION */}
+              <p className="font-sans font-normal text-xs leading-[18px] tracking-normal text-[#4D5E81]">
+                JPG, PNG up to 5MB. 400×400px recommended.
+              </p>
+            </div>
+          </div>
+
+          {/* PERSONAL DETAILS */}
+          <div className="flex flex-col items-start w-full h-fit gap-y-4">
+            {/* CONTAINER */}
+            <div className="flex flex-row items-center justify-between w-full h-fit pb-1">
+              {/* CONTAINER */}
+              <div className="flex flex-col items-start w-fit h-fit">
+                {/* HEADING 3 - PERSONAL DETAILS */}
+                <h3 className="font-sans font-semibold text-xl text-[#061B3A] leading-7 tracking-[-0.5px]">
+                  Personal Details
+                </h3>
+              </div>
+
+              {/* CONTAINER - ICON */}
+              <div className="flex flex-col items-start w-fit h-fit">
+                <img
+                  src="personal-details.svg"
+                  alt="Personal Details"
+                  className="text-[#4D5E81] w-[18.33px] h-[18.33px] shrink-0"
+                />
+              </div>
+            </div>
+
+            {/* CONTAINER FULLNAME - PHONE NUMBER - DATE OF BIRTH */}
+            {/* GRID - PERSONAL DETAILS */}
+            <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
+              {/* FULL NAME */}
+              <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                {/* LABEL - FULL NAME */}
+                <label
+                  htmlFor="fullName"
+                  className="flex flex-col items-start w-full h-fit"
+                >
+                  <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                    Full Name *
+                  </span>
+                </label>
+
+                {/* INPUT */}
+                <input
+                  type="text"
+                  id="fullName"
+                  name="fullName"
+                  placeholder="Enter your Full Name"
+                  className="flex flex-row items-start justify-center w-90 h-9 rounded-lg px-4 bg-white border border-[#FF6B1A]/50 outline-none"
+                />
+              </div>
+
+              {/* PHONE NUMBER */}
+              <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                {/* LABEL - PHONE NUMBER */}
+                <label
+                  htmlFor="phoneNumber"
+                  className="flex flex-col items-start w-full h-fit"
+                >
+                  <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                    Phone Number *
+                  </span>
+                </label>
+
+                {/* CONTAINER - INPUT + ICON */}
+                <div className="relative w-full h-fit">
+                  {/* INPUT - PHONE NUMBER */}
+                  <input
+                    type="tel"
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    placeholder="Enter your phone number"
+                    className="w-full h-9 rounded-lg pl-4 pr-10 bg-white border border-[#FF6B1A]/50 outline-none"
+                  />
+
+                  {/* ICON */}
+                  <img
+                    src="/phone-number.svg"
+                    alt="Phone Number"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-[13.5px] h-[13.5px] shrink-0"
+                  />
+                </div>
+              </div>
+
+              {/* DATE OF BIRTH */}
+              <div className="col-span-2 row-span-1 flex flex-col items-start w-full h-fit gap-y-1">
+                {/* LABEL - DATE OF BIRTH */}
+                <label
+                  htmlFor="dateofBirth"
+                  className="flex flex-col items-start w-full h-fit"
+                >
+                  <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                    Date of Birth
+                  </span>
+                </label>
+
+                {/* INPUT */}
+                <input
+                  type="date"
+                  id="dateofBirth"
+                  name="dateofBirth"
+                  className="flex flex-row items-start justify-start w-90 h-9 rounded-lg px-4 py-1 bg-white border border-[#FF6B1A]/50 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* HORIZONTAL BORDER - ACCOUNT INFORMATION */}
+            <div className="flex flex-col items-start w-full h-fit gap-y-4 pt-4 border-2 border-[#EFF4FF]">
+              {/* CONTAINER */}
+              <div className="flex flex-row items-center justify-startm w-full h-fit pb-1">
+                {/* CONTAINER */}
+                <div className="flex flex-col items-start w-full h-fit">
+                  <span className="w-full h-fit font-sans font-semibold text-xl text-[#061B3A] leading-7 tracking-[-0.5px]">
+                    Account Information
+                  </span>
+                </div>
+              </div>
+
+              {/* CONTAINER USERNAME - EMAIL ADDRESS - ROLE - REFERRAL CODE */}
+              {/* GRID - ACCOUNT INFORMATION */}
+              <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
+                {/* USERNAME */}
+                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-2 row-span-1">
+                  {/* LABEL - USERNAME */}
+                  <label
+                    htmlFor="username"
+                    className="flex flex-col items-start w-full h-fit"
+                  >
+                    <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                      Username *
+                    </span>
+                  </label>
+
+                  {/* INPUT - USERNAME */}
+                  <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    className="w-full h-9 rounded-lg px-4 bg-white border border-[#FF6B1A]/50 outline-none"
+                  />
+                </div>
+                {/* EMAIL ADDRESS */}
+                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                  {/* LABEL - EMAIL ADDRESS */}
+                  <label
+                    htmlFor="email"
+                    className="flex flex-col items-start w-full h-fit"
+                  >
+                    <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                      Email Address *
+                    </span>
+                  </label>
+
+                  {/* INPUT - EMAIL ADDRESS */}
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    className="w-full h-9 rounded-lg px-4 bg-white border border-[#FF6B1A]/50 outline-none"
+                  />
+                </div>
+
+                {/* ROLE */}
+                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                  {/* LABEL - ROLE */}
+                  <div className="flex flex-col items-start w-full h-fit">
+                    <span className="font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                      Role
+                    </span>
+                  </div>
+
+                  {/* CONTAINER CUSTOMER */}
+                  <div className="flex flex-row items-center justify-start w-full h-10">
+                    {/* BACKGROUND + BORDER */}
+                    <div className="flex flex-row items-center justify-between w-full h-full px-4 py-2 rounded-md bg-[#F1F5F9] border border-[#E2E8F0]">
+                      {/* CONTAINER - STATUS CUSTOMER */}
+                      <div className="flex flex-row items-center justify-start w-fit h-fit gap-x-2">
+                        {/* BACKGROUND - ORANGE DOT */}
+                        <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-[#FF6B1A]" />
+
+                        {/* TEXT - CUSTOMER */}
+                        <div className="flex flex-col items-start w-fit h-fit">
+                          <span className="font-sans font-bold text-sm text-[#10213B]">
+                            CUSTOMER
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* CONTAINER - READ ONLY */}
+                      <div className="flex flex-col items-start w-fit h-fit">
+                        {/* TEXT - READ ONLY */}
+                        <span className="font-sans font-semibold text-sm leading-4 tracking-[0.6px] text-[#94A3B8]">
+                          READ-ONLY
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* REFERRAL CODE */}
+                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-2 row-span-1">
+                  {/* LABEL - REFERRAL CODE */}
+                  <label
+                    htmlFor="referralCode"
+                    className="flex flex-row items-center justify-between w-full h-fit"
+                  >
+                    <span className="w-fit h-fit font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                      Referral Code
+                    </span>
+
+                    {/* CONTAINER - PERMANENT CODE */}
+                    <div className="flex flex-col items-start w-fit h-fit">
+                      <span className="font-sans font-normal text-base text-[#10213B] leading-4 tracking-[0.24px]">
+                        Permanent Code
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* CONTAINER - REFERRAL CODE JOVLEN + COPY */}
+              <div className="flex flex-row items-center justify-start w-full h-fit gap-x-2">
+                {/* CONTAINER */}
+                <div className="relative flex-1 min-w-0 h-fit">
+                  {/* INPUT - REFERRAL CODE */}
+                  <input
+                    type="text"
+                    id="referralCode"
+                    name="referralCode"
+                    value="JVLN-ALEX99"
+                    readOnly
+                    className="w-full h-fit px-4 py-2 pr-10 rounded-md font-bold bg-[#F1F5F9] border border-[#E2E8F0] outline-none"
+                  />
+
+                  {/* ICON */}
+                  <img
+                    src="/padlock.svg"
+                    alt=""
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-[13.5px] h-[13.5px] shrink-0"
+                  />
+                </div>
+
+                {/* COPY BUTTON */}
+                <button
+                  type="button"
+                  className="flex flex-row items-center justify-start w-fit h-fit gap-x-1.5 px-4 py-2 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] cursor-pointer"
+                >
+                  {/* CONTAINER - ICON */}
+                  <div className="flex flex-col items-center justify-start w-fit h-fit">
+                    {/* ICON - COPY */}
+                    <img
+                      src="/copy.svg"
+                      alt=""
+                      className="w-[11.33px] h-[11.33px] shrink-0"
+                    />
+                  </div>
+
+                  {/* CONTAINER - TEXT */}
+                  <div className="flex flex-col items-center justify-start w-fit h-fit">
+                    {/* TEXT - COPY */}
+                    <span className="font-sans font-semibold text-sm leading-4 tracking-[0.24px] text-[#334155]">
+                      Copy
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* HORIZONTAL BORDER - SAVE CHANGES */}
+            <div className="flex flex-row items-start justify-end w-full h-fit pt-2 border-2 border-[#EFF4FF]">
+              {/* BUTTON - SAVE CHANGES */}
+              <button
+                type="button"
+                className="flex flex-row items-center justify-center w-fit h-fit gap-x-1 px-10 py-2 rounded-full bg-[#FF6B1A] shadow-[0px_4px_6px_-1px_#0000001A,0px_2px_4px_-2px_#0000001A] cursor-pointer"
+              >
+                {/* CONTAINER - ICON */}
+                <div className="flex flex-col items-center justify-start w-fit h-fit">
+                  {/* ICON - SAVE CHANGES */}
+                  <img
+                    src="/save-changes.svg"
+                    alt=""
+                    className="w-[13.5px] h-[13.5px] shrink-0"
+                  />
+                </div>
+
+                {/* CONTAINER - TEXT */}
+                <div className="flex flex-col items-center justify-start w-fit h-fit">
+                  {/* TEXT - SAVE CHANGES */}
+                  <span className="font-sans font-semibold text-sm leading-5 tracking-[0.14px] text-white">
+                    Save Changes
+                  </span>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </section>
+    </main>
   );
-}
-
-// ========================================
-// CONFIRM SAVE MODAL
-// ========================================
-
-type ConfirmSaveModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-};
-
-function ConfirmSaveModal({
-  isOpen,
-  onClose,
-  onConfirm,
-}: ConfirmSaveModalProps) {
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-save-title"
-        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-        >
-          ✕
-        </button>
-
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-xl text-[#FF6B1A]">
-          !
-        </div>
-
-        <div className="text-center">
-          <h2
-            id="confirm-save-title"
-            className="text-xl font-bold text-[#171A24]"
-          >
-            Confirm Save
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-gray-600">
-            Are you sure you want to save the changes to your profile?
-          </p>
-        </div>
-
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-[9px] text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="flex flex-1 items-center justify-center gap-[6px] rounded-xl bg-[#FF6B1A] px-4 py-[9px] text-sm font-semibold leading-5 text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)] transition hover:bg-[#E85D12]"
-          >
-            <span aria-hidden="true">✓</span>
-            Confirm Save
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ========================================
-// PERSONAL DETAILS
-// ========================================
-
-type PersonalDetailsProps = {
-  fullName: string;
-  setFullName: (value: string) => void;
-  phoneNumber: string;
-  setPhoneNumber: (value: string) => void;
-  dateOfBirth: string;
-  setDateOfBirth: (value: string) => void;
-};
-
-function PersonalDetails({
-  fullName,
-  setFullName,
-  phoneNumber,
-  setPhoneNumber,
-  dateOfBirth,
-  setDateOfBirth,
-}: PersonalDetailsProps) {
-  const inputClass =
-    "h-9 w-full rounded-md border border-transparent bg-[#EEF3FF] px-3 text-xs text-[#24334F] outline-none transition focus:border-[#FF650F] focus:ring-2 focus:ring-[#FF650F]/10";
-
-  const labelClass =
-    "mb-1 block text-[11px] font-semibold text-[#172B4D]";
-
-  return (
-    <section className="border-b border-[#E7ECF7] py-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">
-          Personal Details
-        </h3>
-
-        <ContactRound
-          size={15}
-          className="text-[#52688C]"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {/* Full Name */}
-        <label>
-          <span className={labelClass}>
-            Full Name <span className="text-[#FF650F]">*</span>
-          </span>
-
-          <input
-            type="text"
-            className={inputClass}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-          />
-        </label>
-
-        {/* Phone Number */}
-        <label>
-          <span className={labelClass}>
-            Phone Number <span className="text-[#FF650F]">*</span>
-          </span>
-
-          <span className="relative block">
-            <input
-              type="tel"
-              className={`${inputClass} pr-9`}
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              required
-            />
-
-            <Phone
-              size={13}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52688C]"
-            />
-          </span>
-        </label>
-
-        {/* Date of Birth */}
-        <label className="sm:col-span-1">
-          <span className={labelClass}>
-            Date of Birth
-          </span>
-
-          <span className="relative block">
-            <input
-              type="date"
-              className={`${inputClass} pr-8`}
-              value={dateOfBirth}
-              onChange={(e) => setDateOfBirth(e.target.value)}
-            />
-
-            <CalendarDays
-              size={13}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#52688C]"
-            />
-          </span>
-        </label>
-      </div>
-    </section>
-  );
-}
-
-// ========================================
-// PROFILE PHOTO
-// ========================================
-
-function ProfilePhoto() {
-  return (
-    <div className="flex items-center gap-4 border-b border-[#E7ECF7] py-5">
-      <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-4 border-[#E9F0FF] bg-[#F0F4FF]">
-        <UserRound
-          size={32}
-          className="text-[#52688C]"
-        />
-
-        <button
-          type="button"
-          aria-label="Change profile photo"
-          className="absolute -bottom-1 -right-1 rounded-full bg-[#FF650F] p-1.5 text-white shadow"
-        >
-          <Camera size={13} />
-        </button>
-      </div>
-
-      <div>
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-md bg-[#E8EEFF] px-3 py-2 text-[11px] font-semibold text-[#18345D]"
-        >
-          <Upload size={12} />
-          Change Photo
-        </button>
-
-        <p className="mt-1 text-[10px] text-[#7183A1]">
-          JPG, PNG up to 5MB. 400×400px recommended.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// ========================================
-// EDIT PROFILE
-// ========================================
-
-function EditProfile() {
-  // Personal Details
-  const [fullName, setFullName] = useState("Alex Pratama");
-  const [phoneNumber, setPhoneNumber] = useState("+62 812-3456-7890");
-  const [dateOfBirth, setDateOfBirth] = useState("1996-08-14");
-
-  // Account Information
-  const [username, setUsername] = useState("alexpratama");
-  const [email, setEmail] = useState("alex.pratama@example.com");
-
-  // Confirm Save Modal
-  const [isConfirmSaveOpen, setIsConfirmSaveOpen] = useState(false);
-
-  // Referral Code
-  const referralCode = "JVLN-ALEX99";
-
-  function handleSaveChanges() {
-    // Sambungkan ke API update profile setelah endpoint backend tersedia.
-    setIsConfirmSaveOpen(false);
-
-    alert(
-      "UI siap. Hubungkan tombol ini ke API untuk menyimpan perubahan."
-    );
-  }
-
-  return (
-    <>
-      {/* Edit Profile Card */}
-      <section className="mx-auto max-w-164 rounded-xl border border-[#F0F2F8] bg-white p-5 shadow-sm sm:p-6">
-        <div className="border-b border-[#E7ECF7] pb-4">
-          <h2 className="text-base font-semibold">
-            Edit Profile
-          </h2>
-
-          <p className="mt-1 text-xs text-[#52688C]">
-            Edit your personal information and profile picture.
-          </p>
-        </div>
-
-        {/* Profile Photo */}
-        <ProfilePhoto />
-
-        {/* Personal Details */}
-        <PersonalDetails
-          fullName={fullName}
-          setFullName={setFullName}
-          phoneNumber={phoneNumber}
-          setPhoneNumber={setPhoneNumber}
-          dateOfBirth={dateOfBirth}
-          setDateOfBirth={setDateOfBirth}
-        />
-
-        {/* Account Information */}
-        <AccountInformation
-          username={username}
-          setUsername={setUsername}
-          email={email}
-          setEmail={setEmail}
-          referralCode={referralCode}
-        />
-
-        {/* Save Changes */}
-        <div className="flex justify-end pt-4">
-          <button
-            type="button"
-            onClick={() => setIsConfirmSaveOpen(true)}
-            className="flex h-9 items-center gap-2 rounded-full bg-[#FF650F] px-5 text-xs font-semibold text-white shadow-md transition hover:bg-[#E95700]"
-          >
-            <Save size={13} />
-            Save Changes
-          </button>
-        </div>
-      </section>
-
-      {/* Confirm Save Modal */}
-      <ConfirmSaveModal
-        isOpen={isConfirmSaveOpen}
-        onClose={() => setIsConfirmSaveOpen(false)}
-        onConfirm={handleSaveChanges}
-      />
-    </>
-  );
-}
-
-// ========================================
-// CUSTOMER PROFILE PAGE
-// ========================================
-
-export default function CustomerProfilePage() {
-  return <EditProfile />;
 }
