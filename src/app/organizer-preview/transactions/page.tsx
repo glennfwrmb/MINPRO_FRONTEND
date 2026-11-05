@@ -2,11 +2,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { axiosInstance } from "@/lib/axios-instance.lib";
 import {
   Search,
   ChevronRight,
   ChevronLeft,
-  X,
   Zap,
   Monitor,
   Music2,
@@ -23,6 +25,7 @@ type TransactionStatus =
   | "CANCELLED";
 
 type EventIcon = "running" | "tech" | "music" | "creative";
+type FilterValue = "ALL" | TransactionStatus;
 
 interface Transaction {
   id: string;
@@ -38,25 +41,40 @@ interface Transaction {
   status: TransactionStatus;
 }
 
-type FilterValue = "ALL" | TransactionStatus;
+type BackendTransaction = {
+  transactionCode: string;
+  createdAt: string;
+  quantity: number;
+  finalAmount: string | number;
+  status: TransactionStatus;
+  events: {
+    title: string;
+    slug: string;
+    categories?: {
+      name: string;
+    } | null;
+  };
+  users: {
+    username: string;
+    email: string;
+  };
+};
 
-// =====================================================
-// DATA TRANSAKSI
-// =====================================================
-// Data dummy telah dihapus.
-// Ketika belum ada transaksi, tampilkan No Transactions Yet.
-// Nantinya array ini diganti dengan data dari backend.
-// =====================================================
+type OrganizerTransactionsResponse = {
+  transactions: BackendTransaction[];
+  totalTransactions: number;
+};
 
-const transactions: Transaction[] = [];
+type TransactionsApiResponse = {
+  success: boolean;
+  message: string;
+  data: OrganizerTransactionsResponse;
+};
 
 const filters: { label: string; value: FilterValue }[] = [
   { label: "All", value: "ALL" },
   { label: "Waiting for Payment", value: "WAITING_FOR_PAYMENT" },
-  {
-    label: "Waiting for Confirmation",
-    value: "WAITING_FOR_CONFIRMATION",
-  },
+  { label: "Waiting for Confirmation", value: "WAITING_FOR_CONFIRMATION" },
   { label: "Paid", value: "PAID" },
   { label: "Rejected", value: "REJECTED" },
   { label: "Expired", value: "EXPIRED" },
@@ -72,8 +90,50 @@ const statusLabels: Record<TransactionStatus, string> = {
   CANCELLED: "CANCELLED",
 };
 
+const ITEMS_PER_PAGE = 4;
+
 function formatRupiah(value: number) {
   return `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return date.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// Mengambil transaksi asli milik Event Organizer dari backend.
+async function getOrganizerTransactions(): Promise<Transaction[]> {
+  const response = await axiosInstance.get<TransactionsApiResponse>(
+    "/api/v1/organizer-dashboard/transactions"
+  );
+
+  const backendTransactions = response.data.data.transactions;
+
+  return backendTransactions.map((item) => ({
+    id: item.transactionCode,
+    code: item.transactionCode,
+    date: formatDate(item.createdAt),
+    eventName: item.events?.title ?? "Unknown Event",
+    eventCategory: item.events?.categories?.name ?? "",
+    eventIcon: "running" as EventIcon,
+    customerName: item.users?.username ?? "Unknown Customer",
+    customerEmail: item.users?.email ?? "",
+    quantity: item.quantity,
+    amount: Number(item.finalAmount),
+    status: item.status,
+  }));
 }
 
 function EventIconBadge({ type }: { type: EventIcon }) {
@@ -176,33 +236,10 @@ function FilterButton({
   );
 }
 
-// =====================================================
-// NO TRANSACTIONS YET
-// =====================================================
-// Empty State berdasarkan screenshot Figma.
-// Ditampilkan ketika belum ada transaksi sama sekali.
-// =====================================================
-
 function NoTransactionsYet() {
   return (
-    <div
-      className={[
-        "mt-6 flex min-h-[291.4px] w-full flex-col",
-        "items-center justify-center gap-[7.4px]",
-        "rounded-[16px] border border-[#E9EFFB]",
-        "bg-[#F8FAFC]/50 px-16 py-4",
-      ].join(" ")}
-    >
-      {/* Background + Border + Shadow */}
-      <div
-        className={[
-          "flex h-16 w-16 shrink-0 items-center",
-          "justify-center rounded-[16px]",
-          "border border-[#DBEAFE] bg-[#EFF6FF]",
-          "shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]",
-        ].join(" ")}
-      >
-        {/* SVG Icon */}
+    <div className="mt-6 flex min-h-[291.4px] w-full flex-col items-center justify-center gap-[7.4px] rounded-[16px] border border-[#E9EFFB] bg-[#F8FAFC]/50 px-6 py-4">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] border border-[#DBEAFE] bg-[#EFF6FF] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
         <ReceiptText
           size={32}
           strokeWidth={1.8}
@@ -210,43 +247,21 @@ function NoTransactionsYet() {
         />
       </div>
 
-      {/* Heading 3 */}
-      <h3
-        className={[
-          "w-full text-center",
-          "text-[20px] font-bold leading-[28px]",
-          "tracking-[-0.5px] text-[#061B3A]",
-        ].join(" ")}
-      >
+      <h3 className="w-full text-center text-[20px] font-bold leading-[28px] tracking-[-0.5px] text-[#061B3A]">
         No Transactions Yet
       </h3>
 
-      {/* Description Container */}
-      <div className="w-full max-w-[448px]">
-        <p
-          className={[
-            "text-center text-[14px] font-normal",
-            "leading-[22.8px] text-[#64748B]",
-          ].join(" ")}
-        >
-          Transactions for your events will appear here once customers start
-          purchasing tickets.
-        </p>
-      </div>
+      <p className="w-full max-w-[448px] text-center text-[14px] leading-[22.8px] text-[#64748B]">
+        Transactions for your events will appear here once customers start
+        purchasing tickets.
+      </p>
     </div>
   );
 }
 
-// =====================================================
-// NO TRANSACTIONS FOUND
-// =====================================================
-// Ditampilkan jika transaksi sebenarnya ada,
-// tetapi tidak cocok dengan search atau filter.
-// =====================================================
-
 function NoTransactionsFound() {
   return (
-    <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/50 px-6 py-10 text-center">
+    <div className="mt-6 flex min-h-[220px] flex-col items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/50 px-6 py-10 text-center">
       <Search size={28} className="mb-4 text-[#94A3B8]" />
 
       <h3 className="text-[16px] font-bold text-[#061B3A]">
@@ -260,136 +275,29 @@ function NoTransactionsFound() {
   );
 }
 
-// =====================================================
-// TRANSACTION DETAILS MODAL
-// =====================================================
-// Tetap dipertahankan.
-// Muncul ketika tombol View Details diklik.
-// =====================================================
-
-function TransactionDetailsModal({
-  transaction,
-  onClose,
-}: {
-  transaction: Transaction;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061B3A]/50 p-4"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="transaction-detail-title"
-        className="w-full max-w-[520px] rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl"
-      >
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="transaction-detail-title"
-              className="text-[20px] font-bold text-[#061B3A]"
-            >
-              Transaction Details
-            </h2>
-
-            <p className="mt-1 text-[12px] text-[#94A3B8]">
-              {transaction.code}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close transaction details"
-            className="rounded-lg p-2 text-[#4D5E81] hover:bg-[#F6F8FF]"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="space-y-4 text-[13px]">
-          <div className="flex justify-between gap-4">
-            <span className="text-[#94A3B8]">Event</span>
-            <span className="text-right font-semibold text-[#061B3A]">
-              {transaction.eventName}
-            </span>
-          </div>
-
-          <div className="flex justify-between gap-4">
-            <span className="text-[#94A3B8]">Customer</span>
-            <span className="text-right font-semibold text-[#061B3A]">
-              {transaction.customerName}
-            </span>
-          </div>
-
-          <div className="flex justify-between gap-4">
-            <span className="text-[#94A3B8]">Date</span>
-            <span className="text-right text-[#061B3A]">
-              {transaction.date}
-            </span>
-          </div>
-
-          <div className="flex justify-between gap-4">
-            <span className="text-[#94A3B8]">Tickets</span>
-            <span className="font-semibold text-[#061B3A]">
-              {transaction.quantity}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-[#94A3B8]">Status</span>
-            <StatusBadge status={transaction.status} />
-          </div>
-
-          <div className="flex justify-between gap-4 border-t border-[#E2E8F0] pt-4">
-            <span className="font-semibold text-[#061B3A]">
-              Total Amount
-            </span>
-
-            <span className="text-[16px] font-bold text-[#061B3A]">
-              {formatRupiah(transaction.amount)}
-            </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-6 w-full rounded-lg bg-[#FF6B1A] px-4 py-3 text-[13px] font-semibold text-white hover:bg-[#EB5D0D]"
-        >
-          Close
-        </button>
-      </div>
-    </div>
-  );
-}
-
-const ITEMS_PER_PAGE = 4;
-
-// =====================================================
-// TRANSACTIONS PAGE
-// =====================================================
-
 export default function TransactionsPage() {
+  const router = useRouter();
+
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] =
-    useState<FilterValue>("ALL");
+  const [activeFilter, setActiveFilter] = useState<FilterValue>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedTransaction, setSelectedTransaction] =
-    useState<Transaction | null>(null);
+
+  const {
+    data: transactions = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["organizer-dashboard-transactions"],
+    queryFn: getOrganizerTransactions,
+  });
 
   const filteredTransactions = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
     return transactions.filter((transaction) => {
       const matchesFilter =
-        activeFilter === "ALL" ||
-        transaction.status === activeFilter;
+        activeFilter === "ALL" || transaction.status === activeFilter;
 
       const matchesSearch =
         keyword.length === 0 ||
@@ -400,20 +308,19 @@ export default function TransactionsPage() {
 
       return matchesFilter && matchesSearch;
     });
-  }, [search, activeFilter]);
+  }, [transactions, search, activeFilter]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE),
+    Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)
   );
 
   const safePage = Math.min(currentPage, totalPages);
-
   const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
 
   const paginatedTransactions = filteredTransactions.slice(
     startIndex,
-    startIndex + ITEMS_PER_PAGE,
+    startIndex + ITEMS_PER_PAGE
   );
 
   const firstItem =
@@ -421,15 +328,13 @@ export default function TransactionsPage() {
 
   const lastItem = Math.min(
     startIndex + ITEMS_PER_PAGE,
-    filteredTransactions.length,
+    filteredTransactions.length
   );
 
   const confirmationCount = transactions.filter(
-    (transaction) =>
-      transaction.status === "WAITING_FOR_CONFIRMATION",
+    (transaction) => transaction.status === "WAITING_FOR_CONFIRMATION"
   ).length;
 
-  // True jika belum ada transaksi sama sekali.
   const isEmpty = transactions.length === 0;
 
   return (
@@ -439,7 +344,6 @@ export default function TransactionsPage() {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
       }}
     >
-      {/* Card Header & Subtitle */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEF2F7] pb-5">
         <div className="space-y-1">
           <h1 className="text-[18px] font-bold leading-[26px] tracking-[-0.3px] text-[#061B3A]">
@@ -459,7 +363,6 @@ export default function TransactionsPage() {
         </p>
       </div>
 
-      {/* Search & Filter Controls */}
       <div className="mt-6">
         <div className="relative w-full">
           <Search
@@ -504,27 +407,32 @@ export default function TransactionsPage() {
         </div>
       </div>
 
-      {/* ================================================= */}
-      {/* NO TRANSACTIONS YET / TRANSACTIONS TABLE */}
-      {/* ================================================= */}
+      {isLoading ? (
+        <div className="mt-6 flex min-h-[291px] items-center justify-center rounded-xl border border-[#E9EFFB] bg-[#F8FAFC]/50">
+          <p className="text-sm text-[#64748B]">
+            Loading transactions...
+          </p>
+        </div>
+      ) : isError ? (
+        <div className="mt-6 flex min-h-[291px] flex-col items-center justify-center gap-4 rounded-xl border border-[#E9EFFB] bg-[#F8FAFC]/50">
+          <p className="text-sm font-medium text-red-600">
+            Failed to load transactions from backend.
+          </p>
 
-      {isEmpty ? (
-        // ===============================================
-        // NO TRANSACTIONS YET
-        // Halaman awal ketika data transaksi kosong.
-        // ===============================================
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="rounded-lg bg-[#FF6B1A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#EA5A0C]"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : isEmpty ? (
         <NoTransactionsYet />
       ) : filteredTransactions.length === 0 ? (
-        <div className="mt-6">
-          <NoTransactionsFound />
-        </div>
+        <NoTransactionsFound />
       ) : (
         <>
-          {/* =========================================== */}
-          {/* TRANSACTIONS TABLE */}
-          {/* Ditampilkan jika sudah ada transaksi. */}
-          {/* =========================================== */}
-
           <div className="mt-6 w-full overflow-x-auto rounded-[12px] border border-[#E2E8F0]">
             <table className="w-full min-w-[920px] table-fixed border-collapse text-left">
               <colgroup>
@@ -565,10 +473,9 @@ export default function TransactionsPage() {
                     key={transaction.id}
                     className="h-[116px] border-b border-[#EDF2F7] bg-white last:border-b-0 hover:bg-[#FCFDFF]"
                   >
-                    {/* Transaction Code */}
                     <td className="px-4 py-4 align-middle">
                       <div className="space-y-1">
-                        <p className="whitespace-nowrap font-mono text-[11px] font-bold leading-4 text-[#061B3A]">
+                        <p className="break-all font-mono text-[11px] font-bold leading-4 text-[#061B3A]">
                           {transaction.code}
                         </p>
 
@@ -578,33 +485,31 @@ export default function TransactionsPage() {
                       </div>
                     </td>
 
-                    {/* Event */}
                     <td className="px-4 py-4 align-middle">
                       <div className="flex items-center gap-3">
-                        <EventIconBadge
-                          type={transaction.eventIcon}
-                        />
+                        <EventIconBadge type={transaction.eventIcon} />
 
                         <div className="min-w-0">
                           <p className="text-[13px] font-bold leading-[18px] text-[#061B3A]">
                             {transaction.eventName}
                           </p>
 
-                          <p className="mt-1 text-[11px] font-normal leading-[17px] text-[#94A3B8]">
-                            {transaction.eventCategory}
-                          </p>
+                          {transaction.eventCategory && (
+                            <p className="mt-1 text-[11px] font-normal leading-[17px] text-[#94A3B8]">
+                              {transaction.eventCategory}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
 
-                    {/* Customer */}
                     <td className="px-4 py-4 align-middle">
                       <div className="min-w-0 space-y-1">
                         <p className="text-[13px] font-bold leading-[18px] text-[#061B3A]">
                           {transaction.customerName}
                         </p>
 
-                        <p className="text-[11px] leading-[16px] text-[#94A3B8]">
+                        <p className="break-all text-[11px] leading-[16px] text-[#94A3B8]">
                           {transaction.customerEmail}
                           {" • "}
                           {transaction.quantity}{" "}
@@ -615,29 +520,29 @@ export default function TransactionsPage() {
                       </div>
                     </td>
 
-                    {/* Amount */}
                     <td className="px-4 py-4 align-middle">
                       <span className="whitespace-nowrap text-[13px] font-bold leading-[20px] text-[#061B3A]">
                         {formatRupiah(transaction.amount)}
                       </span>
                     </td>
 
-                    {/* Status */}
                     <td className="px-4 py-4 align-middle">
                       <StatusBadge status={transaction.status} />
                     </td>
 
-                    {/* Actions */}
                     <td className="px-4 py-4 text-right align-middle">
                       <button
                         type="button"
                         onClick={() =>
-                          setSelectedTransaction(transaction)
+                          router.push(
+                            `/organizer-preview/transactions/${encodeURIComponent(
+                              transaction.code
+                            )}`
+                          )
                         }
                         className="inline-flex h-[32px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-semibold leading-4 text-[#061B3A] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition-colors hover:border-[#FF6B1A] hover:text-[#FF6B1A]"
                       >
                         View Details
-
                         <ChevronRight
                           size={14}
                           strokeWidth={1.8}
@@ -650,11 +555,6 @@ export default function TransactionsPage() {
               </tbody>
             </table>
           </div>
-
-          {/* =========================================== */}
-          {/* PAGINATION BAR */}
-          {/* Hanya tampil jika ada transaksi. */}
-          {/* =========================================== */}
 
           <div className="mt-7 flex min-h-[32px] flex-wrap items-center justify-between gap-4">
             <p className="text-[12px] font-normal leading-[16px] text-[#4D5E81]">
@@ -674,7 +574,7 @@ export default function TransactionsPage() {
                 type="button"
                 disabled={safePage === 1}
                 onClick={() => setCurrentPage(safePage - 1)}
-                className="inline-flex h-[30px] items-center justify-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-medium leading-[16px] text-[#94A3B8] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-[30px] items-center justify-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-medium leading-[16px] text-[#94A3B8] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronLeft size={12} />
                 Previous
@@ -682,7 +582,7 @@ export default function TransactionsPage() {
 
               {Array.from(
                 { length: totalPages },
-                (_, index) => index + 1,
+                (_, index) => index + 1
               ).map((page) => (
                 <button
                   key={page}
@@ -705,7 +605,7 @@ export default function TransactionsPage() {
                 type="button"
                 disabled={safePage === totalPages}
                 onClick={() => setCurrentPage(safePage + 1)}
-                className="inline-flex h-[30px] items-center justify-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-medium leading-[16px] text-[#94A3B8] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-[30px] items-center justify-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-medium leading-[16px] text-[#94A3B8] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
                 <ChevronRight size={12} />
@@ -713,17 +613,6 @@ export default function TransactionsPage() {
             </div>
           </div>
         </>
-      )}
-
-      {/* =============================================== */}
-      {/* TRANSACTION DETAILS MODAL */}
-      {/* =============================================== */}
-
-      {selectedTransaction && (
-        <TransactionDetailsModal
-          transaction={selectedTransaction}
-          onClose={() => setSelectedTransaction(null)}
-        />
       )}
     </section>
   );

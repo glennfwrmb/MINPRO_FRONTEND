@@ -1,8 +1,12 @@
+
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import withAuthGuard from '@/hoc/withAuthGuard';
+import { axiosInstance } from '@/lib/axios-instance.lib';
 
 import {
   CalendarDays,
@@ -16,61 +20,72 @@ import {
 
 import type { LucideIcon } from 'lucide-react';
 
-// ========================================
+// =====================================================
 // TYPES
-// ========================================
+// =====================================================
 
-type TransactionStatus = 'PAID' | 'WAITING' | 'REJECTED';
+type TransactionStatus =
+  | 'WAITING_FOR_PAYMENT'
+  | 'WAITING_FOR_CONFIRMATION'
+  | 'PAID'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'CANCELLED';
 
-type Transaction = {
-  id: string;
-  date: string;
-  event: string;
-  customer: string;
-  amount: number;
-  status: TransactionStatus;
+type StatisticsPeriod = 'day' | 'month' | 'year';
+
+type ChartMetric = 'ticketsSold' | 'revenue';
+
+type DashboardOverview = {
+  totalEvents: number;
+  totalTicketsSold: number;
+  totalRevenue: number;
+  totalAttendees: number;
 };
 
-type EventItem = {
-  id: string;
-  title: string;
-  date: string;
-  location: string;
-  status: 'DRAFT' | 'PUBLISHED' | 'COMPLETED' | 'CANCELLED';
-};
-
-type Attendee = {
-  id: string;
-  name: string;
-  event: string;
-  quantity: number;
-  totalPaid: number;
-};
-
-type Statistic = {
+type DashboardStatistic = {
   label: string;
-  tickets: number;
+  ticketsSold: number;
   revenue: number;
 };
 
-// ========================================
-// DATA SEMENTARA
-// ========================================
+type StatisticsResponse = {
+  period: StatisticsPeriod;
+  statistics: DashboardStatistic[];
+};
 
-// Semua array dikosongkan karena data asli
-// nantinya akan diambil dari backend/API.
+type OrganizerTransaction = {
+  transactionCode: string;
+  quantity: number;
+  ticketPrice: string | number;
+  finalAmount: string | number;
+  status: TransactionStatus;
+  createdAt: string;
+  submittedProofAt: string | null;
+  events: {
+    title: string;
+    slug: string;
+  };
+  users: {
+    username: string;
+    email: string;
+  };
+};
 
-const transactions: Transaction[] = [];
+type TransactionsResponse = {
+  transactions: OrganizerTransaction[];
+  totalTransactions: number;
+};
 
-const events: EventItem[] = [];
+type ApiResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
+};
 
-const attendees: Attendee[] = [];
-
-const statistics: Statistic[] = [];
-
-// ========================================
-// HELPER
-// ========================================
+// =====================================================
+// HELPERS
+// =====================================================
 
 const rupiah = (value: number) =>
   `Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
@@ -78,9 +93,95 @@ const rupiah = (value: number) =>
 const formatNumber = (value: number) =>
   new Intl.NumberFormat('en-US').format(value);
 
-// ========================================
-// EMPTY STATE
-// ========================================
+const formatDate = (value: string | null | undefined) => {
+  if (!value) return 'Date not set';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '-';
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+};
+
+function formatAxisValue(value: number, metric: ChartMetric) {
+  if (metric === 'ticketsSold') {
+    return formatNumber(value);
+  }
+
+  if (value >= 1_000_000) {
+    return `${Number((value / 1_000_000).toFixed(1))}M`;
+  }
+
+  if (value >= 1_000) {
+    return `${Number((value / 1_000).toFixed(1))}K`;
+  }
+
+  return formatNumber(value);
+}
+
+function getNiceMax(value: number, metric: ChartMetric) {
+  if (metric === 'ticketsSold') {
+    return Math.max(4, Math.ceil(value / 4) * 4);
+  }
+
+  if (value <= 0) return 400_000;
+
+  const roughStep = value / 4;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const normalized = roughStep / magnitude;
+
+  let niceStep = 1;
+
+  if (normalized > 5) {
+    niceStep = 10;
+  } else if (normalized > 2) {
+    niceStep = 5;
+  } else if (normalized > 1) {
+    niceStep = 2;
+  }
+
+  return niceStep * magnitude * 4;
+}
+
+// =====================================================
+// API SERVICES
+// =====================================================
+
+async function getDashboardOverview() {
+  const response = await axiosInstance.get<
+    ApiResponse<DashboardOverview>
+  >('/api/v1/organizer-dashboard/overview');
+
+  return response.data.data;
+}
+
+async function getDashboardStatistics(
+  period: StatisticsPeriod,
+) {
+  const response = await axiosInstance.get<
+    ApiResponse<StatisticsResponse>
+  >('/api/v1/organizer-dashboard/statistics', {
+    params: { period },
+  });
+
+  return response.data.data;
+}
+
+async function getOrganizerTransactions() {
+  const response = await axiosInstance.get<
+    ApiResponse<TransactionsResponse>
+  >('/api/v1/organizer-dashboard/transactions');
+
+  return response.data.data;
+}
+
+// =====================================================
+// REUSABLE COMPONENTS
+// =====================================================
 
 function EmptyState({
   icon: Icon,
@@ -97,7 +198,9 @@ function EmptyState({
         <Icon size={22} />
       </div>
 
-      <p className="text-[13px] font-bold text-[#061B3A]">{title}</p>
+      <p className="text-[13px] font-bold text-[#061B3A]">
+        {title}
+      </p>
 
       <p className="mt-2 max-w-[270px] text-[12px] leading-5 text-[#7D90B2]">
         {description}
@@ -106,9 +209,21 @@ function EmptyState({
   );
 }
 
-// ========================================
-// SHARED PANEL
-// ========================================
+function LoadingState() {
+  return (
+    <div className="flex min-h-[235px] items-center justify-center text-[12px] text-[#8293B5]">
+      Loading data...
+    </div>
+  );
+}
+
+function ErrorState() {
+  return (
+    <div className="flex min-h-[235px] items-center justify-center px-4 text-center text-[12px] text-red-600">
+      Failed to load data. Please refresh the page.
+    </div>
+  );
+}
 
 function Panel({
   title,
@@ -127,9 +242,13 @@ function Panel({
     <section className="min-w-0 rounded-2xl border border-[#DFE7F7] bg-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4EBF8] pb-4">
         <div>
-          <h2 className="text-[17px] font-bold text-[#061B3A]">{title}</h2>
+          <h2 className="text-[17px] font-bold text-[#061B3A]">
+            {title}
+          </h2>
 
-          <p className="mt-1 text-[12px] text-[#8293B5]">{description}</p>
+          <p className="mt-1 text-[12px] text-[#8293B5]">
+            {description}
+          </p>
         </div>
 
         {action}
@@ -150,39 +269,282 @@ function Panel({
   );
 }
 
-// ========================================
-// DASHBOARD PAGE
-// ========================================
+// =====================================================
+// EVENT STATISTICS CHART
+// =====================================================
 
-export default function OrganizerDashboardPage() {
-  const [period, setPeriod] = useState<'Day' | 'Month' | 'Year'>('Month');
+function StatisticsChart({
+  statistics,
+  period,
+}: {
+  statistics: DashboardStatistic[];
+  period: StatisticsPeriod;
+}) {
+  const [metric, setMetric] = useState<ChartMetric>('ticketsSold');
 
-  const [dateRange, setDateRange] = useState('2026');
+  const metricLabel =
+    metric === 'ticketsSold' ? 'Tickets Sold' : 'Revenue';
 
-  // ========================================
-  // SUMMARY DATA
-  // ========================================
-
-  // Nantinya data dihitung dari hasil API.
-  // Saat ini semua array masih kosong.
-
-  const paidTransactions = transactions.filter(
-    (transaction) => transaction.status === 'PAID',
+  const values = statistics.map((item) =>
+    Math.max(0, Number(item[metric]) || 0),
   );
 
-  const totalRevenue = paidTransactions.reduce(
-    (total, transaction) => total + transaction.amount,
+  const maxValue = Math.max(...values, 0);
+
+  const axisMax = getNiceMax(maxValue, metric);
+
+  const ticks = [4, 3, 2, 1, 0].map(
+    (index) => (axisMax / 4) * index,
+  );
+
+  const totalValue = values.reduce(
+    (total, value) => total + value,
     0,
   );
 
-  const totalTicketsSold = attendees.reduce(
-    (total, attendee) => total + attendee.quantity,
-    0,
+  return (
+    <div className="py-5">
+      {/* METRIC SELECTOR */}
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[12px] font-semibold text-[#52688C]">
+            {metricLabel} by{' '}
+            {period.charAt(0).toUpperCase() + period.slice(1)}
+          </p>
+
+          <p className="mt-1 text-[11px] text-[#8293B5]">
+            Total:{' '}
+            <span className="font-semibold text-[#061B3A]">
+              {metric === 'ticketsSold'
+                ? `${formatNumber(totalValue)} tickets`
+                : rupiah(totalValue)}
+            </span>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="statistics-metric"
+            className="text-[11px] text-[#8293B5]"
+          >
+            Metric
+          </label>
+
+          <select
+            id="statistics-metric"
+            value={metric}
+            onChange={(event) =>
+              setMetric(event.target.value as ChartMetric)
+            }
+            className="h-9 rounded-lg border border-[#E2E8F7] bg-[#F6F8FF] px-3 text-[11px] font-medium text-[#061B3A] outline-none focus:border-[#FE650E]"
+          >
+            <option value="ticketsSold">Tickets Sold</option>
+            <option value="revenue">Revenue</option>
+          </select>
+        </div>
+      </div>
+
+      {/* CHART */}
+
+      <div className="w-full overflow-x-auto">
+        <div
+          className="min-w-[430px]"
+          style={{
+            width: '100%',
+          }}
+        >
+          <div className="flex h-[260px] gap-3">
+            {/* Y AXIS */}
+
+            <div className="flex w-[48px] shrink-0 flex-col justify-between pb-0 text-right">
+              {ticks.map((tick, index) => (
+                <span
+                  key={index}
+                  className="text-[10px] leading-none text-[#8293B5]"
+                >
+                  {formatAxisValue(tick, metric)}
+                </span>
+              ))}
+            </div>
+
+            {/* PLOT AREA */}
+
+            <div className="relative min-w-0 flex-1">
+              {/* GRID LINES */}
+
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                {ticks.map((_, index) => (
+                  <div
+                    key={index}
+                    className="border-t border-dashed border-[#E7EDF8]"
+                  />
+                ))}
+              </div>
+
+              {/* BARS */}
+
+              <div className="absolute inset-0 flex items-end justify-around gap-1 px-2">
+                {statistics.map((item, index) => {
+                  const value = values[index];
+
+                  const height =
+                    axisMax > 0
+                      ? (value / axisMax) * 100
+                      : 0;
+
+                  return (
+                    <div
+                      key={`${item.label}-${index}`}
+                      className="group relative flex h-full min-w-0 flex-1 items-end justify-center"
+                    >
+                      <div
+                        className="relative z-10 w-full max-w-[30px] rounded-t-[5px] bg-[#FE650E] transition-colors hover:bg-[#E5570B]"
+                        style={{
+                          height:
+                            value > 0
+                              ? `${Math.max(height, 1)}%`
+                              : '0%',
+                        }}
+                        title={`${item.label}: ${
+                          metric === 'ticketsSold'
+                            ? `${formatNumber(value)} tickets`
+                            : rupiah(value)
+                        }`}
+                      />
+
+                      {/* TOOLTIP */}
+
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#061B3A] px-3 py-2 text-[10px] text-white shadow-lg group-hover:block">
+                        <p className="font-bold">{item.label}</p>
+
+                        <p>
+                          Tickets:{' '}
+                          {formatNumber(item.ticketsSold)}
+                        </p>
+
+                        <p>Revenue: {rupiah(item.revenue)}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* X AXIS */}
+
+          <div className="mt-3 flex gap-3">
+            <div className="w-[48px] shrink-0" />
+
+            <div className="flex min-w-0 flex-1 justify-around gap-1 px-2">
+              {statistics.map((item, index) => (
+                <div
+                  key={`${item.label}-${index}`}
+                  className="min-w-0 flex-1 text-center"
+                >
+                  <span
+                    className="block truncate text-[10px] text-[#8293B5]"
+                    title={item.label}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* LEGEND */}
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2FA] pt-4">
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm bg-[#FE650E]" />
+
+          <span className="text-[11px] text-[#8293B5]">
+            {metricLabel}
+          </span>
+        </div>
+
+        <p className="text-[11px] text-[#8293B5]">
+          Hover over a bar to view details.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================
+// ORGANIZER DASHBOARD PAGE
+// =====================================================
+
+function OrganizerDashboardPage() {
+  const [period, setPeriod] =
+    useState<StatisticsPeriod>('month');
+
+  // ===================================================
+  // REACT QUERY
+  // ===================================================
+
+  const {
+    data: dashboardOverview,
+    isLoading: overviewLoading,
+    isError: overviewError,
+  } = useQuery({
+    queryKey: ['organizer-dashboard-overview'],
+    queryFn: getDashboardOverview,
+  });
+
+  const {
+    data: dashboardStatistics,
+    isLoading: statisticsLoading,
+    isError: statisticsError,
+  } = useQuery({
+    queryKey: ['organizer-dashboard-statistics', period],
+    queryFn: () => getDashboardStatistics(period),
+  });
+
+  const {
+    data: organizerTransactions,
+    isLoading: transactionsLoading,
+    isError: transactionsError,
+  } = useQuery({
+    queryKey: ['organizer-dashboard-transactions'],
+    queryFn: getOrganizerTransactions,
+  });
+
+  // ===================================================
+  // DATA FROM BACKEND
+  // ===================================================
+
+  const totalEvents =
+    dashboardOverview?.totalEvents ?? 0;
+
+  const totalTicketsSold =
+    dashboardOverview?.totalTicketsSold ?? 0;
+
+  const totalRevenue =
+    dashboardOverview?.totalRevenue ?? 0;
+
+  const totalAttendees =
+    dashboardOverview?.totalAttendees ?? 0;
+
+  const statistics =
+    dashboardStatistics?.statistics ?? [];
+
+  const transactions =
+    organizerTransactions?.transactions ?? [];
+
+  const hasStatistics = statistics.some(
+    (item) =>
+      Number(item.ticketsSold) > 0 ||
+      Number(item.revenue) > 0,
   );
 
-  const totalAttendees = attendees.length;
-
-  const totalEvents = events.length;
+  // ===================================================
+  // DASHBOARD CARDS
+  // ===================================================
 
   const cards = [
     {
@@ -221,65 +583,58 @@ export default function OrganizerDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1450px]">
-      {/* ========================================
-    DASHBOARD HEADER
-    Hanya menampilkan filter tanggal
-======================================== */}
-
-      <div className="mb-7 flex items-center justify-start">
-        {/* DATE RANGE - UI sementara */}
-        <label className="flex items-center gap-2 rounded-xl border border-[#DFE7F7] bg-white px-4 py-3 text-[12px] font-semibold shadow-sm">
-          <CalendarDays size={16} className="text-[#FE650E]" />
-
-          <span className="sr-only">Statistics year</span>
-
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="bg-transparent outline-none"
-          >
-            <option value="2026">1 Jan 2026 – 31 Dec 2026</option>
-
-            <option value="2027">1 Jan 2027 – 31 Dec 2027</option>
-          </select>
-        </label>
-      </div>
-
-      {/* ========================================
-          SUMMARY CARDS
-      ======================================== */}
+      {/* ============================================= */}
+      {/* DASHBOARD STATISTICS CARDS                    */}
+      {/* ============================================= */}
 
       <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ label, value, detail, icon: Icon, bg, color }) => (
-          <div
-            key={label}
-            className="min-h-[165px] rounded-2xl border border-[#DFE7F7] bg-white p-5 shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[13px] font-medium text-[#385078]">{label}</p>
+        {cards.map(
+          ({
+            label,
+            value,
+            detail,
+            icon: Icon,
+            bg,
+            color,
+          }) => (
+            <div
+              key={label}
+              className="min-h-[165px] rounded-2xl border border-[#DFE7F7] bg-white p-5 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13px] font-medium text-[#385078]">
+                  {label}
+                </p>
 
-              <div className={`rounded-xl p-3 ${bg} ${color}`}>
-                <Icon size={19} />
+                <div
+                  className={`rounded-xl p-3 ${bg} ${color}`}
+                >
+                  <Icon size={19} />
+                </div>
               </div>
+
+              <p className="mt-3 break-words text-[26px] font-extrabold tracking-tight text-[#061B3A]">
+                {overviewLoading
+                  ? '...'
+                  : overviewError
+                    ? 'Error'
+                    : value}
+              </p>
+
+              <p className="mt-1 text-[11px] text-[#92A1BF]">
+                {detail}
+              </p>
             </div>
-
-            <p className="mt-3 break-words text-[26px] font-extrabold tracking-tight">
-              {value}
-            </p>
-
-            <p className="mt-1 text-[11px] text-[#92A1BF]">{detail}</p>
-          </div>
-        ))}
+          ),
+        )}
       </div>
 
-      {/* ========================================
-          DASHBOARD CONTENT
-      ======================================== */}
+      {/* ============================================= */}
+      {/* EVENT STATISTICS AND TRANSACTIONS            */}
+      {/* ============================================= */}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* ========================================
-            EVENT STATISTICS
-        ======================================== */}
+        {/* EVENT STATISTICS */}
 
         <div className="xl:col-span-7">
           <Panel
@@ -287,15 +642,17 @@ export default function OrganizerDashboardPage() {
             description="Track ticket sales and revenue over time."
             action={
               <div className="flex rounded-xl border border-[#E2E8F7] bg-[#F4F6FF] p-1">
-                {(['Day', 'Month', 'Year'] as const).map((item) => (
+                {(
+                  ['day', 'month', 'year'] as const
+                ).map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => setPeriod(item)}
-                    className={`rounded-lg px-3 py-2 text-[11px] ${
+                    className={`rounded-lg px-3 py-2 text-[11px] capitalize transition-colors ${
                       period === item
                         ? 'border border-[#FFD5C0] bg-white font-semibold text-[#FE650E]'
-                        : 'text-[#52688C]'
+                        : 'text-[#52688C] hover:text-[#FE650E]'
                     }`}
                   >
                     {item}
@@ -304,51 +661,15 @@ export default function OrganizerDashboardPage() {
               </div>
             }
           >
-            {/* ========================================
-                CONDITIONAL RENDERING #1
-
-                Jika statistics.length > 0:
-                tampilkan grafik/data statistik.
-
-                Jika statistics.length === 0:
-                tampilkan Empty State.
-            ======================================== */}
-
-            {statistics.length > 0 ? (
-              <div className="space-y-3 py-5">
-                <p className="text-xs text-[#52688C]">
-                  Tickets Sold (pcs) · Revenue (Rp)
-                </p>
-
-                {statistics.map((item) => {
-                  const maxTickets = Math.max(
-                    ...statistics.map((s) => s.tickets),
-                    1,
-                  );
-
-                  const percentage = (item.tickets / maxTickets) * 100;
-
-                  return (
-                    <div
-                      key={item.label}
-                      className="grid grid-cols-[60px_1fr_90px] items-center gap-3 text-xs"
-                    >
-                      <span>{item.label}</span>
-
-                      <div className="h-4 rounded bg-[#EDF3FC]">
-                        <div
-                          className="h-4 rounded bg-[#23B2D0]"
-                          style={{
-                            width: `${Math.min(100, percentage)}%`,
-                          }}
-                        />
-                      </div>
-
-                      <span className="text-right">{rupiah(item.revenue)}</span>
-                    </div>
-                  );
-                })}
-              </div>
+            {statisticsLoading ? (
+              <LoadingState />
+            ) : statisticsError ? (
+              <ErrorState />
+            ) : hasStatistics ? (
+              <StatisticsChart
+                statistics={statistics}
+                period={period}
+              />
             ) : (
               <EmptyState
                 icon={ChartNoAxesCombined}
@@ -359,27 +680,19 @@ export default function OrganizerDashboardPage() {
           </Panel>
         </div>
 
-        {/* ========================================
-            TRANSACTIONS OVERVIEW
-        ======================================== */}
+        {/* TRANSACTIONS OVERVIEW */}
 
         <div className="xl:col-span-5">
           <Panel
             title="Transactions Overview"
             description="Latest ticket transactions for your events."
-            href="/organizer/transactions"
+            href="/organizer-preview/transactions"
           >
-            {/* ========================================
-                CONDITIONAL RENDERING #2
-
-                Jika transactions.length > 0:
-                tampilkan tabel transaksi.
-
-                Jika transactions.length === 0:
-                tampilkan No Transactions Yet.
-            ======================================== */}
-
-            {transactions.length > 0 ? (
+            {transactionsLoading ? (
+              <LoadingState />
+            ) : transactionsError ? (
+              <ErrorState />
+            ) : transactions.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="mt-4 w-full min-w-[440px] text-left text-xs">
                   <thead>
@@ -392,42 +705,66 @@ export default function OrganizerDashboardPage() {
                   </thead>
 
                   <tbody>
-                    {transactions.slice(0, 5).map((transaction) => (
-                      <tr
-                        key={transaction.id}
-                        className="border-b border-[#E4EBF8]"
-                      >
-                        <td className="py-4 text-[#8293B5]">
-                          {transaction.date}
-                        </td>
+                    {transactions
+                      .slice(0, 5)
+                      .map((transaction) => (
+                        <tr
+                          key={
+                            transaction.transactionCode
+                          }
+                          className="border-b border-[#E4EBF8]"
+                        >
+                          <td className="py-4 text-[#8293B5]">
+                            {formatDate(
+                              transaction.createdAt,
+                            )}
+                          </td>
 
-                        <td>
-                          <strong className="block">{transaction.event}</strong>
+                          <td>
+                            <strong className="block text-[#061B3A]">
+                              {
+                                transaction.events
+                                  .title
+                              }
+                            </strong>
 
-                          <span className="text-[#8293B5]">
-                            {transaction.customer}
-                          </span>
-                        </td>
+                            <span className="text-[#8293B5]">
+                              {
+                                transaction.users
+                                  .username
+                              }
+                            </span>
+                          </td>
 
-                        <td className="font-semibold">
-                          {rupiah(transaction.amount)}
-                        </td>
+                          <td className="font-semibold text-[#061B3A]">
+                            {rupiah(
+                              Number(
+                                transaction.finalAmount,
+                              ),
+                            )}
+                          </td>
 
-                        <td>
-                          <span
-                            className={`rounded-full px-2 py-1 text-[10px] font-bold ${
-                              transaction.status === 'PAID'
-                                ? 'bg-green-100 text-green-700'
-                                : transaction.status === 'WAITING'
-                                  ? 'bg-amber-100 text-amber-700'
-                                  : 'bg-red-100 text-red-600'
-                            }`}
-                          >
-                            {transaction.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                          <td>
+                            <span
+                              className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                                transaction.status === 'PAID'
+                                  ? 'bg-green-100 text-green-700'
+                                  : transaction.status ===
+                                        'WAITING_FOR_PAYMENT' ||
+                                      transaction.status ===
+                                        'WAITING_FOR_CONFIRMATION'
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : 'bg-red-100 text-red-600'
+                              }`}
+                            >
+                              {transaction.status.replaceAll(
+                                '_',
+                                ' ',
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -440,127 +777,12 @@ export default function OrganizerDashboardPage() {
             )}
           </Panel>
         </div>
-
-        {/* ========================================
-            RECENT EVENTS
-        ======================================== */}
-
-        <div className="xl:col-span-6">
-          <Panel
-            title="Recent Events"
-            description="Your latest created events."
-            href="/organizer/events"
-          >
-            {/* ========================================
-                CONDITIONAL RENDERING #3
-
-                Jika events.length > 0:
-                tampilkan daftar event.
-
-                Jika events.length === 0:
-                tampilkan No Events Yet.
-            ======================================== */}
-
-            {events.length > 0 ? (
-              <div className="divide-y divide-[#E4EBF8]">
-                {events.slice(0, 4).map((event) => (
-                  <div
-                    key={event.id}
-                    className="flex items-center justify-between gap-4 py-4"
-                  >
-                    <div>
-                      <p className="text-[13px] font-bold">{event.title}</p>
-
-                      <p className="mt-1 text-[11px] text-[#8293B5]">
-                        {event.date} · {event.location}
-                      </p>
-                    </div>
-
-                    <span className="rounded-full bg-[#E8F8EF] px-3 py-1 text-[10px] font-bold text-[#009B68]">
-                      {event.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={CalendarDays}
-                title="No Events Yet"
-                description="Your recently created events will appear here."
-              />
-            )}
-          </Panel>
-        </div>
-
-        {/* ========================================
-            ATTENDEE LIST
-        ======================================== */}
-
-        <div className="xl:col-span-6">
-          <Panel
-            title="Attendee List (Latest)"
-            description="Recent attendees for your events."
-            href="/organizer/attendees"
-          >
-            {/* ========================================
-                CONDITIONAL RENDERING #4
-
-                Jika attendees.length > 0:
-                tampilkan tabel attendee.
-
-                Jika attendees.length === 0:
-                tampilkan No Attendees Yet.
-            ======================================== */}
-
-            {attendees.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="mt-4 w-full min-w-[430px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E4EBF8] text-[10px] text-[#8293B5]">
-                      <th className="py-3">NAME</th>
-                      <th>EVENT</th>
-                      <th>TICKET QTY</th>
-                      <th className="text-right">TOTAL PRICE PAID</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {attendees.slice(0, 5).map((attendee) => (
-                      <tr
-                        key={attendee.id}
-                        className="border-b border-[#E4EBF8]"
-                      >
-                        <td className="py-4 font-bold">{attendee.name}</td>
-
-                        <td className="text-[#52688C]">{attendee.event}</td>
-
-                        <td>
-                          {attendee.quantity} ticket
-                          {attendee.quantity !== 1 ? 's' : ''}
-                        </td>
-
-                        <td className="text-right font-bold">
-                          {rupiah(attendee.totalPaid)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                <p className="mt-4 text-right text-[11px] text-[#8293B5]">
-                  Showing attendees from paid transactions only.
-                </p>
-              </div>
-            ) : (
-              <EmptyState
-                icon={UsersRound}
-                title="No Attendees Yet"
-                description="Attendees with confirmed ticket purchases will be shown here."
-              />
-            )}
-          </Panel>
-        </div>
       </div>
     </div>
   );
 }
+
+export default withAuthGuard(
+  OrganizerDashboardPage,
+  ['EO'],
+);

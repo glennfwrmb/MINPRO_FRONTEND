@@ -2,10 +2,39 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from "lucide-react";
+import { axiosInstance } from "@/lib/axios-instance.lib";
+
+type BackendAttendee = {
+  transactionCode: string;
+  quantity: number;
+  finalAmount: number | string;
+  createdAt: string;
+  users: {
+    username: string;
+    email: string;
+    customerProfile?: {
+      fullname?: string | null;
+    } | null;
+  };
+  events: {
+    title: string;
+    slug: string;
+  };
+  tickets: {
+    status: string;
+    issuedAt: string;
+  }[];
+};
 
 type Attendee = {
-  id: number;
+  id: string;
   name: string;
   email: string;
   event: string;
@@ -15,9 +44,16 @@ type Attendee = {
   paymentStatus: "PAID";
 };
 
-// Data dummy dihapus.
-// Nantinya data ini dapat diganti dengan data dari API/backend.
-const attendees: Attendee[] = [];
+type AttendeesResponse = {
+  success: boolean;
+  message: string;
+  data: {
+    attendees: BackendAttendee[];
+    totalTransactions: number;
+    totalTickets: number;
+    totalAttendees: number;
+  };
+};
 
 const ITEMS_PER_PAGE = 4;
 
@@ -25,17 +61,49 @@ const formatCurrency = (value: number) => {
   return `Rp ${value.toLocaleString("id-ID")}`;
 };
 
+async function fetchOrganizerAttendees(): Promise<Attendee[]> {
+  const response = await axiosInstance.get<AttendeesResponse>(
+    "/api/v1/organizer-dashboard/attendees"
+  );
+
+  return response.data.data.attendees.map((item) => ({
+    id: item.transactionCode,
+    name:
+      item.users.customerProfile?.fullname ||
+      item.users.username,
+    email: item.users.email,
+    event: item.events.title,
+    transactionCode: item.transactionCode,
+    ticketQuantity: item.quantity,
+    totalPaid: Number(item.finalAmount),
+    paymentStatus: "PAID" as const,
+  }));
+}
+
 export default function AttendeesPage() {
   const [search, setSearch] = useState("");
   const [selectedEvent, setSelectedEvent] = useState("All Events");
   const [currentPage, setCurrentPage] = useState(1);
 
+  const {
+    data: attendees = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["organizer-dashboard-attendees"],
+    queryFn: fetchOrganizerAttendees,
+    retry: false,
+  });
+
   const eventOptions = useMemo(() => {
     return [
       "All Events",
-      ...Array.from(new Set(attendees.map((attendee) => attendee.event))),
+      ...Array.from(
+        new Set(attendees.map((attendee) => attendee.event))
+      ),
     ];
-  }, []);
+  }, [attendees]);
 
   const filteredAttendees = useMemo(() => {
     return attendees.filter((attendee) => {
@@ -51,7 +119,7 @@ export default function AttendeesPage() {
 
       return matchesSearch && matchesEvent;
     });
-  }, [search, selectedEvent]);
+  }, [attendees, search, selectedEvent]);
 
   const totalPages = Math.max(
     1,
@@ -82,7 +150,8 @@ export default function AttendeesPage() {
     <main className="min-h-full w-full bg-[#F6F8FF] px-[32px] py-[32px] font-['Plus_Jakarta_Sans',sans-serif]">
       <section className="w-full rounded-[16px] bg-white p-[24px] shadow-[0_2px_8px_0_rgba(6,27,58,0.03)]">
 
-        {/* Card Header */}
+        {/* FEATURE 2 - NOMOR 3: Organizer Attendees */}
+
         <header className="flex w-full flex-col gap-[4px]">
           <h1 className="text-[20px] leading-[28px] font-bold text-[#061B3A]">
             Attendee List
@@ -93,10 +162,7 @@ export default function AttendeesPage() {
           </p>
         </header>
 
-        {/* Filter & Search Toolbar */}
         <div className="mt-[24px] flex flex-wrap items-center gap-[16px]">
-
-          {/* Search Input */}
           <div className="relative flex h-[40px] w-full max-w-[340px] items-center rounded-[12px] bg-[#F6F8FF]">
             <Search
               size={16}
@@ -117,7 +183,6 @@ export default function AttendeesPage() {
             />
           </div>
 
-          {/* Event Dropdown Filter */}
           <div className="relative h-[40px] w-[210px] max-w-full">
             <select
               value={selectedEvent}
@@ -143,19 +208,30 @@ export default function AttendeesPage() {
           </div>
         </div>
 
-        {/* Conditional Rendering: Empty State / Attendees Table */}
-        {attendees.length === 0 ? (
+        {isLoading ? (
+          <div className="mt-[24px] flex h-[294px] items-center justify-center rounded-[16px] border border-[#E9EFFB]">
+            <p className="text-[14px] text-[#9BA9C4]">
+              Loading attendees...
+            </p>
+          </div>
+        ) : isError ? (
+          <div className="mt-[24px] flex h-[294px] flex-col items-center justify-center gap-4 rounded-[16px] border border-[#E9EFFB]">
+            <p className="text-[14px] font-semibold text-[#061B3A]">
+              Failed to load attendees.
+            </p>
 
-          /* No Attendees Yet — Figma */
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="rounded-[8px] bg-[#FF6B1A] px-4 py-2 text-[12px] font-semibold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        ) : attendees.length === 0 ? (
           <div className="mt-[24px] flex h-[294px] w-full flex-col items-center rounded-[16px] border border-[#E9EFFB] bg-white pt-[72px] pb-[64px]">
-
-            {/* Margin — Icon */}
             <div className="flex h-[80px] w-full shrink-0 justify-center pb-[16px]">
-
-              {/* Background */}
               <div className="flex h-[64px] w-[64px] items-center justify-center rounded-[16px] bg-[#EFF4FF]">
-
-                {/* SVG — 32 × 32 */}
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="32"
@@ -176,28 +252,23 @@ export default function AttendeesPage() {
               </div>
             </div>
 
-            {/* Heading 3:margin */}
             <div className="flex h-[36px] w-full shrink-0 items-start justify-center pb-[8px]">
-              <h3 className="text-center font-['Plus_Jakarta_Sans',sans-serif] text-[18px] leading-[28px] font-bold text-[#061B3A]">
+              <h3 className="text-center text-[18px] leading-[28px] font-bold text-[#061B3A]">
                 No Attendees Yet
               </h3>
             </div>
 
-            {/* Margin — Description */}
             <div className="flex h-[40px] w-full shrink-0 items-center justify-center px-4">
-              <p className="max-w-[426.36px] text-center font-['Plus_Jakarta_Sans',sans-serif] text-[14px] leading-[20px] font-normal text-[#9BA9C4]">
+              <p className="max-w-[426.36px] text-center text-[14px] leading-[20px] font-normal text-[#9BA9C4]">
                 Attendees will appear here once customers complete their ticket
                 payments.
               </p>
             </div>
           </div>
-
         ) : (
           <>
-            {/* Attendees Table */}
             <div className="mt-[24px] w-full overflow-x-auto">
               <table className="w-full min-w-[850px] border-collapse text-left">
-
                 <thead>
                   <tr className="h-[40px] bg-[#F6F8FF]">
                     {[
@@ -225,49 +296,44 @@ export default function AttendeesPage() {
                       key={attendee.id}
                       className="h-[64px] border-b border-[#F1F5F9] last:border-b-0"
                     >
-                      {/* Attendee */}
                       <td className="px-[16px] py-[12px]">
                         <div className="flex flex-col gap-[2px]">
                           <span className="text-[13px] leading-[18px] font-bold whitespace-nowrap text-[#061B3A]">
                             {attendee.name}
                           </span>
-
                           <span className="text-[11px] leading-[16px] font-normal whitespace-nowrap text-[#9BA9C4]">
                             {attendee.email}
                           </span>
                         </div>
                       </td>
 
-                      {/* Event */}
                       <td className="px-[16px] py-[12px]">
                         <span className="text-[12px] leading-[18px] font-bold whitespace-nowrap text-[#061B3A]">
                           {attendee.event}
                         </span>
                       </td>
 
-                      {/* Transaction Code */}
                       <td className="px-[16px] py-[12px]">
                         <span className="inline-flex rounded-[4px] bg-[#F6F8FF] px-[6px] py-[4px] text-[10px] leading-[14px] font-semibold whitespace-nowrap text-[#4D5E81]">
                           {attendee.transactionCode}
                         </span>
                       </td>
 
-                      {/* Ticket Quantity */}
                       <td className="px-[16px] py-[12px]">
                         <span className="text-[12px] leading-[18px] font-normal whitespace-nowrap text-[#4D5E81]">
                           {attendee.ticketQuantity}{" "}
-                          {attendee.ticketQuantity === 1 ? "ticket" : "tickets"}
+                          {attendee.ticketQuantity === 1
+                            ? "ticket"
+                            : "tickets"}
                         </span>
                       </td>
 
-                      {/* Total Paid */}
                       <td className="px-[16px] py-[12px]">
                         <span className="text-[12px] leading-[18px] font-bold whitespace-nowrap text-[#061B3A]">
                           {formatCurrency(attendee.totalPaid)}
                         </span>
                       </td>
 
-                      {/* Payment Status */}
                       <td className="px-[16px] py-[12px]">
                         <span className="inline-flex items-center justify-center rounded-full bg-[#DCFCE7] px-[10px] py-[5px] text-[10px] leading-[14px] font-bold text-[#16A34A]">
                           {attendee.paymentStatus}
@@ -278,11 +344,13 @@ export default function AttendeesPage() {
 
                   {paginatedAttendees.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-[16px] py-[48px] text-center">
+                      <td
+                        colSpan={6}
+                        className="px-[16px] py-[48px] text-center"
+                      >
                         <p className="text-[14px] font-semibold text-[#061B3A]">
                           No attendees found
                         </p>
-
                         <p className="mt-[4px] text-[12px] text-[#9BA9C4]">
                           No attendees match your search or selected event.
                         </p>
@@ -293,10 +361,7 @@ export default function AttendeesPage() {
               </table>
             </div>
 
-            {/* Pagination Footer */}
             <footer className="mt-[24px] flex w-full flex-wrap items-center justify-between gap-[16px]">
-
-              {/* Pagination Information */}
               <div className="flex min-h-[16px] items-center">
                 <p className="text-[12px] leading-[16px] font-normal text-[#4D5E81]">
                   Showing {showingFrom}–{showingTo} of{" "}
@@ -304,23 +369,19 @@ export default function AttendeesPage() {
                 </p>
               </div>
 
-              {/* Pagination Controls */}
               <div className="flex h-[28px] items-center gap-[6px]">
-
-                {/* Previous Page */}
                 <button
                   type="button"
                   disabled={isPreviousDisabled}
-                  onClick={() => {
-                    setCurrentPage((page) => Math.max(1, page - 1));
-                  }}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.max(1, page - 1))
+                  }
                   className="flex h-[28px] items-center justify-center gap-[4px] rounded-[8px] bg-[#F6F8FF] px-[12px] py-[6px] text-[12px] leading-[16px] font-semibold text-[#9BA9C4] transition-colors hover:enabled:bg-[#E9EFFB] disabled:cursor-not-allowed"
                 >
                   <ChevronLeft size={12} strokeWidth={2} />
                   <span>Previous</span>
                 </button>
 
-                {/* Current Page */}
                 <button
                   type="button"
                   aria-label={`Page ${safeCurrentPage}`}
@@ -330,15 +391,14 @@ export default function AttendeesPage() {
                   {safeCurrentPage}
                 </button>
 
-                {/* Next Page */}
                 <button
                   type="button"
                   disabled={isNextDisabled}
-                  onClick={() => {
+                  onClick={() =>
                     setCurrentPage((page) =>
                       Math.min(totalPages, page + 1)
-                    );
-                  }}
+                    )
+                  }
                   className="flex h-[28px] items-center justify-center gap-[4px] rounded-[8px] bg-[#F6F8FF] px-[12px] py-[6px] text-[12px] leading-[16px] font-semibold text-[#9BA9C4] transition-colors hover:enabled:bg-[#E9EFFB] disabled:cursor-not-allowed"
                 >
                   <span>Next</span>

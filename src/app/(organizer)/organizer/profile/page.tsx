@@ -145,7 +145,7 @@ export default function OrganizerProfilePage() {
       nik: nik.trim(),
       nib: nib.trim(),
       phoneNumber: phoneNumber.trim(),
-      npwp: npwp.trim() || null,
+      npwp: npwp.trim() || undefined,
       businessAddress: businessAddress.trim(),
     };
 
@@ -292,7 +292,7 @@ export default function OrganizerProfilePage() {
           />
         </div>
 
-        <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
           <div className="flex flex-col items-start w-full gap-y-1">
             <label
               htmlFor="organizationName"

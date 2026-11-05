@@ -108,9 +108,11 @@ export default function CustomerReferralsPage() {
   };
 
   return (
-    <div className="flex flex-col items-start w-full h-fit gap-y-8">
-      <div className="flex flex-row items-stretch w-full h-fit gap-x-4">
-        <div className="flex flex-col items-start flex-2 min-w-0 h-fit gap-y-5 px-8 py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
+    <div className="flex flex-col items-start w-full min-w-0 h-fit gap-y-8">
+      {/* REFERRAL PROGRAM + POINTS OVERVIEW */}
+      <div className="flex flex-col lg:flex-row items-stretch w-full h-fit gap-4">
+        {/* REFERRAL PROGRAM CARD */}
+        <div className="flex flex-col items-start w-full lg:flex-2 min-w-0 h-fit gap-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
           <div className="flex flex-col items-start w-full h-fit gap-y-2">
             <div className="flex flex-row items-center justify-start w-fit h-fit gap-x-1">
               <span className="w-2 h-2 rounded-full bg-[#FF6B1A]" />
@@ -130,13 +132,14 @@ export default function CustomerReferralsPage() {
             </p>
           </div>
 
-          <div className="flex flex-row items-center justify-between w-full h-fit gap-x-4 px-5 py-5 rounded-lg bg-[#EFF4FF]">
-            <div className="flex flex-col items-start w-fit h-fit gap-y-1">
+          {/* REFERRAL CODE */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full h-fit gap-4 px-4 sm:px-5 py-5 rounded-lg bg-[#EFF4FF]">
+            <div className="flex flex-col items-start min-w-0 w-full sm:w-fit h-fit gap-y-1">
               <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.2px] text-[#52688C]">
                 YOUR EXCLUSIVE CODE
               </span>
 
-              <span className="font-sans font-bold text-base leading-6 tracking-[0.5px] text-[#061B3A]">
+              <span className="max-w-full break-all font-sans font-bold text-base leading-6 tracking-[0.5px] text-[#061B3A]">
                 {isUserLoading
                   ? 'Loading...'
                   : isUserError
@@ -149,7 +152,7 @@ export default function CustomerReferralsPage() {
               type="button"
               onClick={handleCopyReferralCode}
               disabled={!referralCode}
-              className="flex flex-row items-center justify-center w-fit h-9 gap-x-2 px-4 rounded-full bg-[#FF6B1A] shadow-[0px_2px_4px_0px_#061B3A14] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex flex-row items-center justify-center w-full sm:w-fit h-9 gap-x-2 px-4 rounded-full bg-[#FF6B1A] shadow-[0px_2px_4px_0px_#061B3A14] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <img
                 src="/copy.svg"
@@ -164,7 +167,8 @@ export default function CustomerReferralsPage() {
           </div>
         </div>
 
-        <div className="flex flex-col items-start flex-1 min-w-0 h-auto gap-y-4 px-8 py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
+        {/* POINTS OVERVIEW CARD */}
+        <div className="flex flex-col items-start w-full lg:flex-1 min-w-0 h-auto gap-y-4 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
           <div className="flex flex-row items-center justify-start w-fit h-fit gap-x-1">
             <span className="w-2 h-2 rounded-full bg-[#FF6B1A]" />
 
@@ -197,7 +201,9 @@ export default function CustomerReferralsPage() {
         </div>
       </div>
 
-      <div className="flex flex-col items-start w-full h-fit gap-y-6 px-8 py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
+      {/* MY POINT LOTS CARD */}
+      <div className="flex flex-col items-start w-full min-w-0 h-fit gap-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_16px_-2px_#061B3A0A]">
+        {/* HEADING */}
         <div className="flex flex-col items-start w-full h-fit gap-y-1">
           <div className="flex flex-row items-center justify-start w-fit h-fit gap-x-2">
             <h2 className="font-sans font-bold text-lg leading-6 tracking-[-0.3px] text-[#061B3A]">
@@ -218,6 +224,7 @@ export default function CustomerReferralsPage() {
           </p>
         </div>
 
+        {/* LOADING STATE */}
         {isUserLoading || isPointsLoading ? (
           <div className="flex items-center justify-center w-full h-64">
             <p className="font-sans text-sm text-[#52688C]">
@@ -225,8 +232,9 @@ export default function CustomerReferralsPage() {
             </p>
           </div>
         ) : isUserError || isPointsError ? (
+          /* ERROR STATE */
           <div className="flex flex-col items-center justify-center w-full h-64 gap-y-3">
-            <p className="font-sans text-sm text-[#52688C]">
+            <p className="font-sans text-sm text-[#52688C] text-center">
               Point lots data is currently unavailable.
             </p>
 
@@ -239,59 +247,64 @@ export default function CustomerReferralsPage() {
             </button>
           </div>
         ) : records.length > 0 ? (
-          <div className="flex flex-col items-start w-full h-fit gap-y-5">
-            <table className="w-full border-collapse table-fixed">
-              <thead className="bg-[#EFF4FF]">
-                <tr className="h-11">
-                  <th className="w-[35%] px-4 py-3 text-left rounded-l-lg">
-                    <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
-                      POINTS REMAINING
-                    </span>
-                  </th>
-
-                  <th className="w-[30%] px-4 py-3 text-left">
-                    <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
-                      CREDITED DATE
-                    </span>
-                  </th>
-
-                  <th className="w-[35%] px-4 py-3 text-left rounded-r-lg">
-                    <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
-                      EXPIRATION DATE
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {displayedPointLots.map((pointLot) => (
-                  <tr
-                    key={pointLot.id}
-                    className="h-14 border-b border-[#EFF4FF]"
-                  >
-                    <td className="px-4 py-3">
-                      <span className="font-sans font-semibold text-sm leading-5 text-[#061B3A]">
-                        {pointLot.pointsRemaining.toLocaleString('en-US')} pts
+          /* POINT LOTS TABLE */
+          <div className="flex flex-col items-start w-full min-w-0 h-fit gap-y-5">
+            {/* RESPONSIVE TABLE WRAPPER */}
+            <div className="w-full min-w-0 overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse table-fixed">
+                <thead className="bg-[#EFF4FF]">
+                  <tr className="h-11">
+                    <th className="w-[35%] px-4 py-3 text-left rounded-l-lg">
+                      <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
+                        POINTS REMAINING
                       </span>
-                    </td>
+                    </th>
 
-                    <td className="px-4 py-3">
-                      <span className="font-sans font-normal text-sm leading-5 text-[#52688C]">
-                        {formatDate(pointLot.creditedAt)}
+                    <th className="w-[30%] px-4 py-3 text-left">
+                      <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
+                        CREDITED DATE
                       </span>
-                    </td>
+                    </th>
 
-                    <td className="px-4 py-3">
-                      <span className="font-sans font-normal text-sm leading-5 text-[#52688C]">
-                        {formatDate(pointLot.expiresAt)}
+                    <th className="w-[35%] px-4 py-3 text-left rounded-r-lg">
+                      <span className="font-sans font-semibold text-[10px] leading-4 tracking-[0.3px] text-[#52688C]">
+                        EXPIRATION DATE
                       </span>
-                    </td>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
 
-            <div className="flex flex-row items-center justify-between w-full h-fit pt-1">
+                <tbody>
+                  {displayedPointLots.map((pointLot) => (
+                    <tr
+                      key={pointLot.id}
+                      className="h-14 border-b border-[#EFF4FF]"
+                    >
+                      <td className="px-4 py-3">
+                        <span className="font-sans font-semibold text-sm leading-5 text-[#061B3A]">
+                          {pointLot.pointsRemaining.toLocaleString('en-US')} pts
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="font-sans font-normal text-sm leading-5 text-[#52688C]">
+                          {formatDate(pointLot.creditedAt)}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="font-sans font-normal text-sm leading-5 text-[#52688C]">
+                          {formatDate(pointLot.expiresAt)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* PAGINATION */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full h-fit gap-3 sm:gap-0 pt-1">
               <span className="font-sans font-normal text-xs leading-4 text-[#52688C]">
                 Showing {(currentPage - 1) * 5 + 1}-
                 {Math.min(currentPage * 5, records.length)} of{' '}
@@ -324,6 +337,7 @@ export default function CustomerReferralsPage() {
             </div>
           </div>
         ) : (
+          /* EMPTY STATE */
           <div className="flex flex-col items-center justify-center w-full h-64 gap-y-3">
             <div className="flex flex-row items-center justify-center w-16 h-16 rounded-full bg-[#EFF4FF]">
               <img
@@ -333,7 +347,7 @@ export default function CustomerReferralsPage() {
               />
             </div>
 
-            <h3 className="font-sans font-bold text-lg leading-6 text-[#061B3A]">
+            <h3 className="font-sans font-bold text-lg leading-6 text-[#061B3A] text-center">
               No Point Lots Yet
             </h3>
 

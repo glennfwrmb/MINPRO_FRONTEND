@@ -38,11 +38,6 @@ const menu = [
     href: '/organizer/profile',
     icon: UserRound,
   },
-  {
-    label: 'Security & Password',
-    href: '/organizer/profile/SecurityPassword',
-    icon: LockKeyhole,
-  },
 ];
 
 export default function OrganizerSidebar() {

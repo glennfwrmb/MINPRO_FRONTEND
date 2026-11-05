@@ -175,7 +175,7 @@ export function CreateEventTemplate() {
             <Link href="/">Beranda</Link>
           </li>
           <li>
-            <Link href="/organizer/events">Event Saya</Link>
+            <Link href="/organizer-preview/events">Event Saya</Link>
           </li>
           <li className="font-medium text-secondary">
             Buat Event Olahraga Baru

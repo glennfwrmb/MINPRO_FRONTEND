@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -50,10 +49,7 @@ export default function OrganizerHeader() {
 
         return response.data.data;
       } catch (error) {
-        if (
-          axios.isAxiosError(error) &&
-          error.response?.status === 404
-        ) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
           return null;
         }
 
@@ -121,10 +117,7 @@ export default function OrganizerHeader() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <UserRound
-                      size={16}
-                      className="text-[#061B3A]"
-                    />
+                    <UserRound size={16} className="text-[#061B3A]" />
                   )}
                 </div>
 
@@ -168,11 +161,18 @@ export default function OrganizerHeader() {
                     onClick={() => setIsDropdownOpen(false)}
                     className="flex items-center gap-x-3 rounded-lg px-3 py-3 text-sm font-semibold text-[#061B3A] transition-colors hover:bg-[#EFF4FF]"
                   >
-                    <LayoutDashboard
-                      size={18}
-                      className="text-[#52688C]"
-                    />
+                    <LayoutDashboard size={18} className="text-[#52688C]" />
                     My Dashboard
+                  </Link>
+
+                  <Link
+                    href="/organizer/profile"
+                    role="menuitem"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-center gap-x-3 rounded-lg px-3 py-3 text-sm font-semibold text-[#061B3A] transition-colors hover:bg-[#EFF4FF]"
+                  >
+                    <UserRound size={18} className="text-[#52688C]" />
+                    My Account
                   </Link>
 
                   <Link
@@ -181,10 +181,7 @@ export default function OrganizerHeader() {
                     onClick={() => setIsDropdownOpen(false)}
                     className="flex items-center gap-x-3 rounded-lg px-3 py-3 text-sm font-semibold text-[#061B3A] transition-colors hover:bg-[#EFF4FF]"
                   >
-                    <ShieldCheck
-                      size={18}
-                      className="text-[#52688C]"
-                    />
+                    <ShieldCheck size={18} className="text-[#52688C]" />
                     Security &amp; Password
                   </Link>
 

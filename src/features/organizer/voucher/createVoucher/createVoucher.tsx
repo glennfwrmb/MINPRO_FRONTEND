@@ -87,7 +87,7 @@ export function CreateVoucherSection() {
           Event tidak ditemukan. Pilih event dari daftar event kamu.
         </p>
         <Link
-          href="/organizer/events"
+          href="/organizer-preview/events"
           className="btn btn-primary mt-4 rounded-full"
         >
           Ke Event Saya
@@ -115,7 +115,7 @@ export function CreateVoucherSection() {
             <Link href="/">Beranda</Link>
           </li>
           <li>
-            <Link href="/organizer/events">Event Saya</Link>
+            <Link href="/organizer-preview/events">Event Saya</Link>
           </li>
           <li className="font-medium text-secondary">Buat Voucher</li>
         </ul>
@@ -291,7 +291,7 @@ export function CreateVoucherSection() {
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-base-300 p-4 sm:flex-row sm:justify-end">
-          <Link href="/organizer/events" className="btn btn-ghost rounded-full">
+          <Link href="/organizer-preview/events" className="btn btn-ghost rounded-full">
             Selesai / Lewati
           </Link>
           <button

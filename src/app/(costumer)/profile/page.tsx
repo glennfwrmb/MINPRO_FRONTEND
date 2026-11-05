@@ -198,9 +198,9 @@ export default function CustomerProfile() {
       {/* MAIN */}
       <main className="flex flex-col items-start w-full h-fit pb-3.5 bg-[#F8F9FF]">
         {/* CONTAINER */}
-        <div className="flex flex-col items-center w-full h-fit gap-y-6 px-8 pt-0 pb-6">
+        <div className="flex flex-col items-center w-full h-fit gap-y-6 px-4 sm:px-6 lg:px-8 pt-0 pb-6">
           {/* FORM - EDIT PROFILE */}
-          <div className="relative flex flex-col items-start w-4xl h-fit gap-y-6 px-6 py-6 rounded-xl bg-white">
+          <div className="relative flex flex-col items-start w-full max-w-4xl min-w-0 h-fit gap-y-6 px-4 sm:px-6 py-6 rounded-xl bg-white">
             {/* FORM SHADOW */}
             <div className="absolute inset-0 rounded-xl bg-white/[0.002] shadow-[0px_4px_16px_-2px_#061B3A0A,0px_1px_3px_0px_#061B3A05] pointer-events-none" />
 
@@ -220,7 +220,7 @@ export default function CustomerProfile() {
             </div>
 
             {/* PROFILE PHOTO */}
-            <div className="flex flex-row items-center justify-start w-full h-fit gap-x-6 pb-4 border-2 border-[#EFF4FF]">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start w-full h-fit gap-4 sm:gap-6 pb-4 border-2 border-[#EFF4FF]">
               <div className="flex flex-col items-start w-fit h-fit">
                 <div className="flex flex-col items-start justify-start w-24 h-24 px-1 py-1 rounded-full bg-[#C6D7FF] shadow-[0px_0px_0px_4px_#EFF4FF,0px_4px_6px_-1px_#0000001A,0px_2px_4px_-2px_#0000001A]">
                   <div className="flex flex-row items-center justify-center w-full h-full rounded-full overflow-hidden bg-[#EFF4FF]">
@@ -292,9 +292,9 @@ export default function CustomerProfile() {
               </div>
 
               {/* GRID PERSONAL DETAILS */}
-              <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
                 {/* FULL NAME */}
-                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                <div className="flex flex-col items-start min-w-0 w-full h-fit gap-y-1 col-span-1 row-span-1">
                   <label
                     htmlFor="fullName"
                     className="flex flex-col items-start w-full h-fit"
@@ -311,12 +311,12 @@ export default function CustomerProfile() {
                     placeholder="Enter your Full Name"
                     value={fullName}
                     onChange={(event) => setFullName(event.target.value)}
-                    className="flex flex-row items-start justify-center w-90 h-9 rounded-lg px-4 bg-white border border-[#FF6B1A]/50 outline-none"
+                    className="flex flex-row items-start justify-center w-full sm:max-w-90 h-9 rounded-lg px-4 bg-white border border-[#FF6B1A]/50 outline-none"
                   />
                 </div>
 
                 {/* PHONE NUMBER */}
-                <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-1 row-span-1">
+                <div className="flex flex-col items-start min-w-0 w-full h-fit gap-y-1 col-span-1 row-span-1">
                   <label
                     htmlFor="phoneNumber"
                     className="flex flex-col items-start w-full h-fit"
@@ -346,7 +346,7 @@ export default function CustomerProfile() {
                 </div>
 
                 {/* DATE OF BIRTH */}
-                <div className="col-span-2 row-span-1 flex flex-col items-start w-full h-fit gap-y-1">
+                <div className="col-span-1 sm:col-span-2 row-span-1 flex flex-col items-start min-w-0 w-full h-fit gap-y-1">
                   <label
                     htmlFor="dateofBirth"
                     className="flex flex-col items-start w-full h-fit"
@@ -362,7 +362,7 @@ export default function CustomerProfile() {
                     name="dateofBirth"
                     value={dateOfBirth}
                     onChange={(event) => setDateOfBirth(event.target.value)}
-                    className="flex flex-row items-start justify-start w-90 h-9 rounded-lg px-4 py-1 bg-white border border-[#FF6B1A]/50 outline-none"
+                    className="flex flex-row items-start justify-start w-full sm:max-w-90 min-w-0 h-9 rounded-lg px-4 py-1 bg-white border border-[#FF6B1A]/50 outline-none"
                   />
                 </div>
               </div>
@@ -378,7 +378,7 @@ export default function CustomerProfile() {
                 </div>
 
                 {/* GRID ACCOUNT INFORMATION */}
-                <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
                   {/* USERNAME */}
                   <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-2 row-span-1">
                     <label
@@ -436,7 +436,7 @@ export default function CustomerProfile() {
                     </div>
 
                     <div className="flex flex-row items-center justify-start w-full h-10">
-                      <div className="flex flex-row items-center justify-between w-full h-full px-4 py-2 rounded-md bg-[#F1F5F9] border border-[#E2E8F0]">
+                      <div className="flex flex-row flex-wrap items-center justify-between w-full h-full gap-2 px-3 sm:px-4 py-2 rounded-md bg-[#F1F5F9] border border-[#E2E8F0]">
                         <div className="flex flex-row items-center justify-start w-fit h-fit gap-x-2">
                           <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-[#FF6B1A]" />
 
@@ -460,7 +460,7 @@ export default function CustomerProfile() {
                   <div className="flex flex-col items-start w-full h-fit gap-y-1 col-span-2 row-span-1">
                     <label
                       htmlFor="referralCode"
-                      className="flex flex-row items-center justify-between w-full h-fit"
+                      className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full h-fit gap-2 sm:gap-0"
                     >
                       <span className="w-fit h-fit font-sans font-bold text-base text-[#10213B] leading-4 tracking-[0.24px]">
                         Referral Code
@@ -523,7 +523,7 @@ export default function CustomerProfile() {
                   type="button"
                   onClick={() => setIsConfirmSaveOpen(true)}
                   disabled={isSaving}
-                  className="flex flex-row items-center justify-center w-fit h-fit gap-x-1 px-10 py-2 rounded-full bg-[#FF6B1A] shadow-[0px_4px_6px_-1px_#0000001A,0px_2px_4px_-2px_#0000001A] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex flex-row items-center justify-center w-full sm:w-fit h-fit gap-x-1 px-10 py-2 rounded-full bg-[#FF6B1A] shadow-[0px_4px_6px_-1px_#0000001A,0px_2px_4px_-2px_#0000001A] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="flex flex-col items-center justify-start w-fit h-fit">
                     <img
@@ -546,8 +546,8 @@ export default function CustomerProfile() {
 
         {/* CONFIRM SAVE MODAL */}
         {isConfirmSaveOpen && (
-          <div className="fixed inset-0 z-50 flex flex-row items-center justify-center bg-[#061B3A]/50 backdrop-blur-xs">
-            <div className="relative flex flex-col items-center justify-start w-md h-51 gap-y-0 px-10 pl-6 pr-6 pt-10 pb-6 rounded-2xl bg-white border border-[#EFF4FF]">
+          <div className="fixed inset-0 z-50 flex flex-row items-center justify-center px-4 py-6 bg-[#061B3A]/50 backdrop-blur-xs">
+            <div className="relative flex flex-col items-center justify-start w-full max-w-md h-auto min-h-51 gap-y-0 px-4 sm:px-6 pt-10 pb-6 rounded-2xl bg-white border border-[#EFF4FF]">
               <div className="absolute inset-0 rounded-2xl shadow-[0px_20px_30px_-6px_#061B3A1F,0px_8px_12px_-4px_#061B3A0F] pointer-events-none" />
 
               <div className="flex flex-col items-center w-fit h-fit pb-1">

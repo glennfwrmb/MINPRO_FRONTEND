@@ -305,7 +305,7 @@ export default function RegisterPage() {
             </fieldset>
 
             {/* RADIOGROUP - ACCOUNT TYPE */}
-            <div className="flex flex-row items-center w-full h-fit gap-x-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center w-full h-fit gap-3">
               {/* CUSTOMER OPTION */}
               <label
                 className={`flex flex-row flex-1 items-center justify-center h-fit px-3 py-3 rounded-xl border-2 cursor-pointer ${

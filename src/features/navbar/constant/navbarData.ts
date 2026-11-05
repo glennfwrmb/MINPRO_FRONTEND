@@ -29,7 +29,7 @@ export const ACCOUNT_LINKS: Record<UserRole, AccountLink[]> = {
 
 // tombol "Buat Event" di navbar -> halaman sambutan EO (bebas diakses),
 // withAuthGuard(["EO"]) baru jalan di halaman berikutnya: /organizer/events/create
-export const CREATE_EVENT_HREF = "/organizer/events";
+export const CREATE_EVENT_HREF = '/organizer-preview/events/create';
 
 export const isUserRole = (role: string): role is UserRole =>
   role === "CUSTOMER" || role === "EO";

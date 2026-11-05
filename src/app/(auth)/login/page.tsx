@@ -126,7 +126,7 @@ export default function Login() {
       if (user.role === 'CUSTOMER') {
         router.replace('/');
       } else if (user.role === 'EO') {
-        router.replace('/organizer/dashboard');
+        router.replace('/organizer-preview/dashboard');
       }
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -147,9 +147,9 @@ export default function Login() {
 
   return (
     // LOGIN MAIN CONTENT CARD
-    <div className="flex flex-row items-center justify-center w-full min-h-screen px-6 py-6 bg-[#F8FAFC]">
+    <div className="flex flex-row items-center justify-center w-full min-h-screen px-4 py-6 sm:px-6 sm:py-8 lg:py-6 bg-[#F8FAFC]">
       {/* BACKGROUND + BORDER */}
-      <div className="relative flex flex-col items-start w-100 h-fit gap-y-8 px-5 py-6 rounded-2xl bg-white border border-[#E2E8F0]/90">
+      <div className="relative flex flex-col items-start w-full max-w-[400px] h-fit gap-y-8 px-4 py-6 sm:px-5 rounded-2xl bg-white border border-[#E2E8F0]/90">
         {/* OVERLAY + SHADOW */}
         <div className="absolute inset-0 rounded-2xl bg-white/[0.002] shadow-[0px_4px_24px_-4px_#0F172A0F] pointer-events-none" />
 
@@ -293,7 +293,7 @@ export default function Login() {
           </button>
 
           {/* CREATE ACCOUNT LINK */}
-          <div className="flex flex-row items-center justify-center w-full h-fit gap-1 pt-[6.5px] pb-px">
+          <div className="flex flex-row flex-wrap items-center justify-center w-full h-fit gap-x-1 gap-y-1 pt-[6.5px] pb-px">
             <span className="font-inter font-normal text-sm text-[#475569] leading-5 tracking-normal">
               Don't have a Jovlen account?
             </span>

@@ -25,7 +25,7 @@ export function EventPromoBanner() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/organizer/events"
+             href="/organizer-preview/events"
               className="flex min-h-11 items-center rounded-full bg-white px-6 text-sm font-bold text-accent-text shadow-sm hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               Mulai Buat Event Olahraga Gratis

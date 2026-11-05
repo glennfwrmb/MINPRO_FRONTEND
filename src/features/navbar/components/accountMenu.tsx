@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -22,6 +23,14 @@ type CustomerProfileResponse = {
   };
 };
 
+type OrganizerProfileResponse = {
+  success: boolean;
+  message: string;
+  data: {
+    logoUrl: string | null;
+  };
+};
+
 export function AccountMenu({ username, email, role }: AccountMenuProps) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
@@ -31,7 +40,6 @@ export function AccountMenu({ username, email, role }: AccountMenuProps) {
 
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
-  // Ambil foto profil Customer dari backend
   const { data: customerProfile } = useQuery({
     queryKey: ['customer', 'profile'],
     queryFn: async () => {
@@ -45,7 +53,25 @@ export function AccountMenu({ username, email, role }: AccountMenuProps) {
     retry: false,
   });
 
-  const avatarUrl = role === 'CUSTOMER' ? customerProfile?.avatarUrl : null;
+  const { data: organizerProfile } = useQuery({
+    queryKey: ['organizer', 'profile'],
+    queryFn: async () => {
+      const response = await axiosInstance.get<OrganizerProfileResponse>(
+        '/api/v1/profiles/organizer',
+      );
+
+      return response.data.data;
+    },
+    enabled: role === 'EO',
+    retry: false,
+  });
+
+  const avatarUrl =
+    role === 'CUSTOMER'
+      ? customerProfile?.avatarUrl
+      : role === 'EO'
+        ? organizerProfile?.logoUrl
+        : null;
 
   return (
     <details ref={detailsRef} className="dropdown dropdown-end">
@@ -53,7 +79,6 @@ export function AccountMenu({ username, email, role }: AccountMenuProps) {
         aria-label="Menu akun"
         className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-gray-100 [&::-webkit-details-marker]:hidden"
       >
-        {/* AVATAR */}
         <span
           className={`flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold uppercase ${
             avatarUrl ? 'bg-transparent' : 'bg-primary text-white'
@@ -62,8 +87,12 @@ export function AccountMenu({ username, email, role }: AccountMenuProps) {
           {avatarUrl ? (
             <img
               src={avatarUrl}
-              alt={`${username} profile photo`}
-              className="h-full w-full object-contain"
+              alt={
+                role === 'EO'
+                  ? `${username} organization logo`
+                  : `${username} profile photo`
+              }
+              className="h-full w-full object-cover"
             />
           ) : (
             username.slice(0, 2)
