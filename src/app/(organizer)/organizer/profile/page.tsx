@@ -1,21 +1,245 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
+import { toast } from 'react-toastify';
+import { useAuthStore } from '@/store/useAuthStore';
+import { axiosInstance } from '@/lib/axios-instance.lib';
+
+type OrganizerProfileData = {
+  organizationName: string;
+  fullName: string;
+  nik: string;
+  nib: string;
+  npwp: string | null;
+  phoneNumber: string;
+  businessAddress: string;
+  logoUrl: string | null;
+  username?: string;
+  email?: string;
+  role?: string;
+};
+
+type ProfileApiResponse = {
+  success: boolean;
+  message: string;
+  data: OrganizerProfileData;
+};
 
 export default function OrganizerProfilePage() {
-  const [isConfirmSaveOpen, setIsConfirmSaveOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const { username, email, role, isChecked } = useAuthStore();
 
-  // DATA AKUN - NANTI DIAMBIL DARI BACKEND
-  const nik = '';
-  const nib = '';
-  const username = '';
-  const email = '';
+  const [isConfirmSaveOpen, setIsConfirmSaveOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [organizationName, setOrganizationName] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [nik, setNik] = useState('');
+  const [nib, setNib] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [npwp, setNpwp] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+
+  const {
+    data: organizerProfile,
+    isLoading,
+    isError,
+    error: profileError,
+  } = useQuery({
+    queryKey: ['organizer', 'profile'],
+    enabled: isChecked && role === 'EO',
+    queryFn: async (): Promise<OrganizerProfileData | null> => {
+      try {
+        const response = await axiosInstance.get<ProfileApiResponse>(
+          '/api/v1/profiles/organizer',
+        );
+
+        return response.data.data;
+      } catch (error) {
+        if (
+          axios.isAxiosError(error) &&
+          error.response?.status === 404
+        ) {
+          return null;
+        }
+
+        throw error;
+      }
+    },
+    retry: false,
+  });
+
+  const fillForm = (profile: OrganizerProfileData) => {
+    setOrganizationName(profile.organizationName ?? '');
+    setFullName(profile.fullName ?? '');
+    setNik(profile.nik ?? '');
+    setNib(profile.nib ?? '');
+    setPhoneNumber(profile.phoneNumber ?? '');
+    setNpwp(profile.npwp ?? '');
+    setBusinessAddress(profile.businessAddress ?? '');
+  };
+
+  useEffect(() => {
+    if (!organizerProfile) return;
+    fillForm(organizerProfile);
+  }, [organizerProfile]);
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview);
+    };
+  }, [logoPreview]);
+
+  const handleLogoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      toast.error('Logo harus berformat JPG atau PNG.');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran logo maksimal 5 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    setLogoFile(file);
+    setLogoPreview(URL.createObjectURL(file));
+    event.target.value = '';
+  };
+
+  const handleDiscardChanges = () => {
+    if (organizerProfile) {
+      fillForm(organizerProfile);
+    } else {
+      setOrganizationName('');
+      setFullName('');
+      setNik('');
+      setNib('');
+      setPhoneNumber('');
+      setNpwp('');
+      setBusinessAddress('');
+    }
+
+    setLogoFile(null);
+    setLogoPreview(null);
+    toast.info('Changes discarded.');
+  };
+
+  const handleConfirmSave = async () => {
+    if (isSaving) return;
+
+    const payload = {
+      organizationName: organizationName.trim(),
+      fullName: fullName.trim(),
+      nik: nik.trim(),
+      nib: nib.trim(),
+      phoneNumber: phoneNumber.trim(),
+      npwp: npwp.trim() || null,
+      businessAddress: businessAddress.trim(),
+    };
+
+    if (
+      !payload.organizationName ||
+      !payload.fullName ||
+      !payload.nik ||
+      !payload.nib ||
+      !payload.phoneNumber ||
+      !payload.businessAddress
+    ) {
+      toast.error('Please complete all required fields.');
+      return;
+    }
+
+    if (!/^\d{16}$/.test(payload.nik)) {
+      toast.error('NIK harus terdiri dari 16 digit.');
+      return;
+    }
+
+    if (!/^\d{13}$/.test(payload.nib)) {
+      toast.error('NIB harus terdiri dari 13 digit.');
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await axiosInstance.put('/api/v1/profiles/organizer', payload);
+
+      if (logoFile) {
+        const formData = new FormData();
+        formData.append('logo', logoFile);
+
+        try {
+          await axiosInstance.patch(
+            '/api/v1/profiles/organizer/logo',
+            formData,
+          );
+
+          setLogoFile(null);
+          setLogoPreview(null);
+        } catch (uploadError) {
+          console.error('Failed to upload organizer logo:', uploadError);
+
+          toast.warning(
+            'Organization details tersimpan, tetapi upload logo gagal.',
+          );
+
+          setIsConfirmSaveOpen(false);
+          return;
+        }
+      }
+
+      setIsConfirmSaveOpen(false);
+      toast.success('Organization profile updated successfully.');
+    } catch (error) {
+      console.error('Failed to save organizer profile:', error);
+
+      if (axios.isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message ||
+            'Failed to save organization profile.',
+        );
+      } else {
+        toast.error('Failed to save organization profile.');
+      }
+    } finally {
+      await queryClient.invalidateQueries({
+        queryKey: ['organizer', 'profile'],
+      });
+
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="flex flex-col items-center w-full h-fit gap-y-6 px-8 py-6">
-      {/* EDIT PROFILE */}
+      {isLoading && (
+        <p className="text-sm text-[#4D5E81]">
+          Loading organization profile...
+        </p>
+      )}
+
+      {isError && (
+        <p className="text-sm text-red-600">
+          {axios.isAxiosError(profileError)
+            ? profileError.response?.data?.message ||
+              'Failed to load organization profile.'
+            : 'Failed to load organization profile.'}
+        </p>
+      )}
+
       <div className="relative flex flex-col items-start w-full max-w-[768px] h-fit gap-y-6 p-6 rounded-xl bg-white shadow-[0px_4px_16px_-2px_#061B3A0A,0px_1px_3px_0px_#061B3A05]">
-        {/* HEADER */}
         <div className="flex flex-col items-start w-full h-fit gap-y-1 pb-4 border-b-2 border-[#EFF4FF]">
           <h2 className="font-sans font-semibold text-xl leading-7 tracking-[-0.5px] text-[#061B3A]">
             Edit Profile
@@ -26,31 +250,31 @@ export default function OrganizerProfilePage() {
           </p>
         </div>
 
-        {/* ORGANIZATION LOGO */}
         <div className="flex flex-row items-center justify-between w-full h-fit gap-x-4 p-4 rounded-lg bg-[#EFF4FF]">
           <div className="flex flex-row items-center gap-x-3">
-            {/* LOGO PREVIEW */}
-            <div className="flex flex-row items-center justify-center w-14 h-14 rounded-lg bg-white border border-[#E2E8F0]">
+            <div className="flex flex-row items-center justify-center w-14 h-14 rounded-lg bg-white border border-[#E2E8F0] overflow-hidden">
               <img
-                src="/jovlen-sporty.svg"
+                src={
+                  logoPreview ||
+                  organizerProfile?.logoUrl ||
+                  '/jovlen-sporty.svg'
+                }
                 alt="Organization Logo"
                 className="w-10 h-10 object-contain"
               />
             </div>
 
-            {/* LOGO INFORMATION */}
             <div className="flex flex-col items-start gap-y-1">
               <span className="font-sans font-semibold text-sm text-[#061B3A]">
                 Organization Logo *
               </span>
 
               <p className="font-sans font-normal text-xs text-[#4D5E81]">
-                Required. Recommended size: 400 × 400 px. JPG, PNG, or SVG.
+                Required. Recommended size: 400 × 400 px. JPG or PNG.
               </p>
             </div>
           </div>
 
-          {/* CHANGE LOGO */}
           <label
             htmlFor="organizationLogo"
             className="flex flex-row items-center justify-center gap-x-2 w-fit h-9 px-4 rounded-md bg-white border border-[#E2E8F0] font-sans font-semibold text-xs text-[#061B3A] cursor-pointer"
@@ -62,14 +286,13 @@ export default function OrganizerProfilePage() {
             type="file"
             id="organizationLogo"
             name="organizationLogo"
-            accept="image/jpeg,image/png,image/svg+xml"
+            accept="image/jpeg,image/png"
+            onChange={handleLogoChange}
             className="hidden"
           />
         </div>
 
-        {/* ORGANIZATION DETAILS */}
         <div className="grid grid-cols-2 w-full h-fit gap-x-4 gap-y-4">
-          {/* ORGANIZATION NAME */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <label
               htmlFor="organizationName"
@@ -83,12 +306,15 @@ export default function OrganizerProfilePage() {
               id="organizationName"
               name="organizationName"
               placeholder="Enter organization name"
+              value={organizationName}
+              onChange={(event) =>
+                setOrganizationName(event.target.value)
+              }
               required
               className="w-full h-10 px-4 rounded-lg bg-[#EFF4FF] text-sm text-[#061B3A] outline-none"
             />
           </div>
 
-          {/* FULL NAME */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <label
               htmlFor="fullName"
@@ -103,6 +329,8 @@ export default function OrganizerProfilePage() {
                 id="fullName"
                 name="fullName"
                 placeholder="Enter PIC full name"
+                value={fullName}
+                onChange={(event) => setFullName(event.target.value)}
                 required
                 className="w-full h-10 pl-4 pr-10 rounded-lg bg-[#EFF4FF] text-sm text-[#061B3A] outline-none"
               />
@@ -115,7 +343,6 @@ export default function OrganizerProfilePage() {
             </div>
           </div>
 
-          {/* NIK - READ ONLY */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <div className="flex flex-row items-center justify-between w-full">
               <label
@@ -127,7 +354,6 @@ export default function OrganizerProfilePage() {
 
               <div className="flex flex-row items-center gap-x-1">
                 <img src="/padlock.svg" alt="" className="w-3 h-3" />
-
                 <span className="font-sans text-xs text-[#4D5E81]">
                   16 Digits
                 </span>
@@ -158,7 +384,6 @@ export default function OrganizerProfilePage() {
             </p>
           </div>
 
-          {/* NIB - READ ONLY */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <div className="flex flex-row items-center justify-between w-full">
               <label
@@ -170,7 +395,6 @@ export default function OrganizerProfilePage() {
 
               <div className="flex flex-row items-center gap-x-1">
                 <img src="/padlock.svg" alt="" className="w-3 h-3" />
-
                 <span className="font-sans text-xs text-[#4D5E81]">
                   13 Digits
                 </span>
@@ -201,7 +425,6 @@ export default function OrganizerProfilePage() {
             </p>
           </div>
 
-          {/* PHONE NUMBER */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <label
               htmlFor="phoneNumber"
@@ -216,6 +439,8 @@ export default function OrganizerProfilePage() {
                 id="phoneNumber"
                 name="phoneNumber"
                 placeholder="Enter phone number"
+                value={phoneNumber}
+                onChange={(event) => setPhoneNumber(event.target.value)}
                 required
                 className="w-full h-10 pl-4 pr-10 rounded-lg bg-[#EFF4FF] text-sm text-[#061B3A] outline-none"
               />
@@ -228,7 +453,6 @@ export default function OrganizerProfilePage() {
             </div>
           </div>
 
-          {/* NPWP */}
           <div className="flex flex-col items-start w-full gap-y-1">
             <div className="flex flex-row items-center justify-between w-full">
               <label
@@ -248,11 +472,12 @@ export default function OrganizerProfilePage() {
               id="npwp"
               name="npwp"
               placeholder="Enter NPWP"
+              value={npwp}
+              onChange={(event) => setNpwp(event.target.value)}
               className="w-full h-10 px-4 rounded-lg bg-[#EFF4FF] text-sm text-[#061B3A] outline-none"
             />
           </div>
 
-          {/* BUSINESS ADDRESS */}
           <div className="flex flex-col items-start w-full gap-y-1 col-span-2">
             <label
               htmlFor="businessAddress"
@@ -265,6 +490,10 @@ export default function OrganizerProfilePage() {
               id="businessAddress"
               name="businessAddress"
               placeholder="Enter business address"
+              value={businessAddress}
+              onChange={(event) =>
+                setBusinessAddress(event.target.value)
+              }
               required
               className="w-full h-20 p-4 rounded-lg bg-[#EFF4FF] text-sm text-[#061B3A] outline-none resize-none"
             />
@@ -272,9 +501,7 @@ export default function OrganizerProfilePage() {
         </div>
       </div>
 
-      {/* ACCOUNT INFORMATION */}
       <div className="flex flex-col items-start w-full max-w-[768px] h-fit gap-y-4 p-6 rounded-xl bg-[#EFF4FF]">
-        {/* HEADING */}
         <div className="flex flex-row items-center gap-x-2">
           <img src="/padlock.svg" alt="" className="w-4 h-4" />
 
@@ -283,49 +510,45 @@ export default function OrganizerProfilePage() {
           </h3>
         </div>
 
-        {/* ACCOUNT INFORMATION GRID */}
         <div className="grid grid-cols-3 w-full gap-x-3">
-          {/* USERNAME - READ ONLY */}
           <div className="flex flex-col gap-y-1 p-3 rounded-lg bg-white">
-            <div className="flex flex-row items-center justify-between">
-              <label
-                htmlFor="username"
-                className="font-sans font-semibold text-xs text-[#061B3A]"
-              >
-                Username
-              </label>
-            </div>
+            <label
+              htmlFor="username"
+              className="font-sans font-semibold text-xs text-[#061B3A]"
+            >
+              Username
+            </label>
 
             <input
               type="text"
               id="username"
               name="username"
+              value={organizerProfile?.username ?? username ?? ''}
+              readOnly
               placeholder="Enter username"
               className="w-full h-8 px-2 rounded-md bg-[#EFF4FF] text-xs text-[#061B3A] outline-none"
             />
           </div>
 
-          {/* EMAIL ADDRESS - READ ONLY */}
           <div className="flex flex-col gap-y-1 p-3 rounded-lg bg-white">
-            <div className="flex flex-row items-center justify-between">
-              <label
-                htmlFor="email"
-                className="font-sans font-semibold text-xs text-[#061B3A]"
-              >
-                Email Address
-              </label>
-            </div>
+            <label
+              htmlFor="email"
+              className="font-sans font-semibold text-xs text-[#061B3A]"
+            >
+              Email Address
+            </label>
 
             <input
               type="email"
               id="email"
               name="email"
+              value={organizerProfile?.email ?? email ?? ''}
+              readOnly
               placeholder="Enter email address"
               className="w-full h-8 px-2 rounded-md bg-[#EFF4FF] text-xs text-[#061B3A] outline-none"
             />
           </div>
 
-          {/* ACCOUNT ROLE - PERMANENT */}
           <div className="flex flex-col gap-y-2 p-3 rounded-lg bg-white">
             <div className="flex flex-row items-center justify-between">
               <span className="font-sans font-semibold text-xs text-[#061B3A]">
@@ -348,73 +571,86 @@ export default function OrganizerProfilePage() {
         </div>
       </div>
 
-      {/* ACTION BUTTONS */}
       <div className="flex flex-row items-center justify-end w-full max-w-[768px] gap-x-4">
-        {/* DISCARD CHANGES */}
         <button
           type="button"
-          className="font-sans font-medium text-xs text-[#061B3A] cursor-pointer"
+          onClick={handleDiscardChanges}
+          disabled={isSaving}
+          className="font-sans font-medium text-xs text-[#061B3A] cursor-pointer disabled:opacity-50"
         >
           Discard Changes
         </button>
 
-        {/* SAVE CHANGES */}
         <button
           type="button"
           onClick={() => setIsConfirmSaveOpen(true)}
-          className="flex flex-row items-center justify-center gap-x-2 h-10 px-6 rounded-lg bg-[#FF6B1A] font-sans font-semibold text-xs text-white cursor-pointer"
+          disabled={isSaving || isLoading || isError || !isChecked || role !== 'EO'}
+          className="flex flex-row items-center justify-center gap-x-2 h-10 px-6 rounded-lg bg-[#FF6B1A] font-sans font-semibold text-xs text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <img src="/save-changes.svg" alt="" className="w-3.5 h-3.5" />
+          <img
+            src="/save-changes.svg"
+            alt=""
+            className="w-3.5 h-3.5"
+          />
           Save Changes
         </button>
       </div>
 
-      {/* CONFIRMATION DIALOG MODAL */}
       {isConfirmSaveOpen && (
         <div className="fixed inset-0 z-50 flex flex-row items-center justify-center bg-[#061B3A]/50 backdrop-blur-xs">
-          <div className="relative flex flex-col items-center w-full max-w-[448px] gap-y-4 p-6 rounded-2xl bg-white border border-[#EFF4FF] shadow-[0px_20px_30px_-6px_#061B3A1F]">
-            {/* MODAL TITLE */}
-            <h3 className="font-sans font-bold text-xl text-[#061B3A]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-save-title"
+            className="relative flex flex-col items-center w-full max-w-[448px] gap-y-4 p-6 rounded-2xl bg-white border border-[#EFF4FF] shadow-[0px_20px_30px_-6px_#061B3A1F]"
+          >
+            <h3
+              id="confirm-save-title"
+              className="font-sans font-bold text-xl text-[#061B3A]"
+            >
               Confirm Save
             </h3>
 
-            {/* MODAL DESCRIPTION */}
             <p className="font-sans font-normal text-sm leading-5 text-[#4D5E81] text-center">
-              Are you sure you want to save the changes to your organization
-              profile?
+              Are you sure you want to save the changes to your
+              organization profile?
             </p>
 
-            {/* CLOSE BUTTON */}
             <button
               type="button"
               onClick={() => setIsConfirmSaveOpen(false)}
-              className="absolute top-4 right-4 flex items-center justify-center w-8 h-8 cursor-pointer"
+              disabled={isSaving}
+              className="absolute top-4 right-4 flex items-center justify-center w-8 h-8 cursor-pointer disabled:opacity-50"
             >
-              <img src="/close.svg" alt="Close" className="w-3 h-3" />
+              <img
+                src="/close.svg"
+                alt="Close"
+                className="w-3 h-3"
+              />
             </button>
 
-            {/* MODAL ACTIONS */}
             <div className="flex flex-row items-center w-full gap-x-2 mt-2">
-              {/* CANCEL */}
               <button
                 type="button"
                 onClick={() => setIsConfirmSaveOpen(false)}
-                className="flex-1 h-10 rounded-xl border border-[#EFF4FF] bg-white font-sans font-semibold text-sm text-[#061B3A] cursor-pointer"
+                disabled={isSaving}
+                className="flex-1 h-10 rounded-xl border border-[#EFF4FF] bg-white font-sans font-semibold text-sm text-[#061B3A] cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
 
-              {/* CONFIRM SAVE */}
               <button
                 type="button"
-                onClick={() => {
-                  // TODO: Hubungkan dengan fungsi update organizer profile
-                  setIsConfirmSaveOpen(false);
-                }}
-                className="flex-1 flex flex-row items-center justify-center gap-x-2 h-10 rounded-xl bg-[#FF6B1A] font-sans font-semibold text-sm text-white cursor-pointer"
+                onClick={handleConfirmSave}
+                disabled={isSaving}
+                className="flex-1 flex flex-row items-center justify-center gap-x-2 h-10 rounded-xl bg-[#FF6B1A] font-sans font-semibold text-sm text-white cursor-pointer disabled:opacity-50"
               >
-                <img src="/check.svg" alt="" className="w-3 h-3" />
-                Confirm Save
+                <img
+                  src="/check.svg"
+                  alt=""
+                  className="w-3 h-3"
+                />
+                {isSaving ? 'Saving...' : 'Confirm Save'}
               </button>
             </div>
           </div>

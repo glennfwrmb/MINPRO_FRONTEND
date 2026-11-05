@@ -1,33 +1,86 @@
 'use client';
 
-export default function CustomerCouponsPage() {
-  const coupons: {
-    id: string;
-    code: string;
-    discountPercentage: number;
-    startAt: string;
-    endAt: string;
-    quota: number;
-    remainingUses: number;
-    isActive: boolean;
-  }[] = [];
+import { useQuery } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
+import { axiosInstance } from '@/lib/axios-instance.lib';
+import { useAuthStore } from '@/store/useAuthStore';
 
-  // COPY COUPON CODE
+type Coupon = {
+  id: string;
+  code: string;
+  discountPercentage: number | string;
+  startAt: string;
+  endAt: string;
+  quota: number;
+  isActive: boolean;
+};
+
+type ApiResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
+};
+
+const COUPONS_API_URL = '/api/v1/coupons/customer';
+
+const formatDate = (value: string) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  });
+};
+
+export default function CustomerCouponsPage() {
+  const { role, isChecked } = useAuthStore();
+
+  const {
+    data: coupons = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['customer', 'coupons'],
+    queryFn: async (): Promise<Coupon[]> => {
+      const response =
+        await axiosInstance.get<ApiResponse<Coupon[] | { coupons: Coupon[] }>>(
+          COUPONS_API_URL,
+        );
+
+      const result = response.data.data;
+
+      if (Array.isArray(result)) {
+        return result;
+      }
+
+      if (Array.isArray(result?.coupons)) {
+        return result.coupons;
+      }
+
+      throw new Error('Invalid coupons response format');
+    },
+    enabled: isChecked && role === 'CUSTOMER',
+    retry: false,
+  });
+
   const handleCopyCoupon = async (code: string) => {
-    await navigator.clipboard.writeText(code);
-    alert('Coupon code copied to clipboard.');
+    try {
+      await navigator.clipboard.writeText(code);
+      toast.success('Coupon code copied to clipboard.');
+    } catch {
+      toast.error('Failed to copy coupon code.');
+    }
   };
 
   return (
-    /* MAIN CONTENT - COUPONS & REWARDS */
     <div className="flex flex-col items-start w-full h-fit gap-y-6">
-      {/* SECTION - SYSTEM REWARD COUPONS */}
       <section className="flex flex-col items-start w-full h-fit gap-y-6">
-        {/* SECTION HEADING */}
         <div className="flex flex-row items-center justify-between w-full h-fit gap-x-4 pb-4 border-b border-[#D9E3F6]">
-          {/* HEADING INFORMATION */}
           <div className="flex flex-col items-start w-fit h-fit gap-y-1">
-            {/* TITLE + BADGE */}
             <div className="flex flex-row items-center w-fit h-fit gap-x-2">
               <h2 className="font-sans font-bold text-xl leading-7 tracking-[-0.4px] text-[#061B3A]">
                 System Reward Coupons
@@ -38,131 +91,144 @@ export default function CustomerCouponsPage() {
               </span>
             </div>
 
-            {/* DESCRIPTION */}
             <p className="font-sans font-normal text-sm leading-5 text-[#52688C]">
               Receive a discount coupon when you register using a valid referral
               code. Valid for 3 months.
             </p>
           </div>
 
-          {/* ACTIVE COUPON BADGE */}
           <div className="flex flex-row items-center justify-center w-fit h-7 gap-x-2 px-4 rounded-full bg-[#EFF4FF]">
             <span className="font-sans font-semibold text-xs leading-4 text-[#061B3A] whitespace-nowrap">
-              {coupons.length} Coupons
+              {isLoading ? 'Loading...' : `${coupons.length} Coupons`}
             </span>
           </div>
         </div>
 
-        {/* COUPON CONTENT */}
-        {coupons.length > 0 ? (
+        {isLoading || !isChecked ? (
+          <div className="flex flex-col items-center justify-center w-full h-64">
+            <p className="font-sans font-normal text-sm text-[#52688C]">
+              Loading reward coupons...
+            </p>
+          </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center justify-center w-full h-64 gap-y-3">
+            <p className="font-sans font-normal text-sm text-[#52688C]">
+              Unable to load reward coupons.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="font-sans font-semibold text-xs text-[#FF6B1A] cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : coupons.length > 0 ? (
           <div className="flex flex-row flex-wrap items-start w-full h-fit gap-4">
-            {coupons.map((coupon) => (
-              /* COUPON CARD */
-              <div
-                key={coupon.id}
-                className="flex flex-col w-100 max-w-full h-fit overflow-hidden rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_12px_0px_#061B3A0A]"
-              >
-                {/* ORANGE COUPON HEADER */}
-                <div className="flex flex-row items-center justify-between w-full h-28 px-6 bg-[#FF6B1A]">
-                  {/* DISCOUNT INFORMATION */}
-                  <div className="flex flex-col items-start gap-y-1">
-                    <span className="font-sans font-bold text-[40px] leading-10 tracking-[-1px] text-white">
-                      {coupon.discountPercentage}%
-                    </span>
+            {coupons.map((coupon) => {
+              const isExpired = new Date(coupon.endAt).getTime() <= Date.now();
 
-                    <span className="font-sans font-semibold text-xs leading-4 text-white">
-                      DISCOUNT OFF
-                    </span>
-                  </div>
+              const isAvailable =
+                coupon.isActive && !isExpired && coupon.quota > 0;
 
-                  {/* COUPON STATUS */}
-                  <span className="px-3 py-1 rounded-full bg-white font-sans font-semibold text-[10px] leading-4 text-[#061B3A]">
-                    {coupon.isActive ? 'ACTIVE' : 'INACTIVE'}
-                  </span>
-                </div>
-
-                {/* COUPON BODY */}
-                <div className="flex flex-col items-start w-full h-fit gap-y-4 px-6 py-6">
-                  {/* COUPON INFORMATION */}
-                  <div className="flex flex-col items-start w-full h-fit gap-y-1">
-                    <h3 className="font-sans font-bold text-lg leading-6 text-[#061B3A]">
-                      Referral Reward
-                    </h3>
-
-                    <p className="font-sans font-normal text-xs leading-4 text-[#52688C]">
-                      Received by using a referral code during registration
-                    </p>
-                  </div>
-
-                  {/* COUPON CODE CONTAINER */}
-                  <div className="flex flex-row items-center justify-between w-full h-fit gap-x-3 px-4 py-3 rounded-lg bg-[#EFF4FF]">
-                    {/* COUPON CODE */}
-                    <div className="flex flex-col items-start min-w-0 h-fit gap-y-1">
-                      <span className="font-sans font-medium text-[10px] leading-4 text-[#52688C]">
-                        COUPON CODE
-                      </span>
-
-                      <span className="font-sans font-bold text-base leading-5 text-[#061B3A] break-all">
-                        {coupon.code}
-                      </span>
-                    </div>
-
-                    {/* COPY BUTTON */}
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCoupon(coupon.code)}
-                      className="flex flex-row items-center justify-center shrink-0 w-fit h-9 gap-x-2 px-4 rounded-full bg-[#061B3A] cursor-pointer"
-                    >
-                      <span className="font-sans font-semibold text-xs leading-4 text-white">
-                        Copy
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* COUPON FOOTER */}
-                  <div className="flex flex-row items-start justify-between w-full h-fit gap-x-3 pt-3 border-t border-[#EFF4FF]">
-                    {/* VALIDITY PERIOD */}
+              return (
+                <div
+                  key={coupon.id}
+                  className="flex flex-col w-100 max-w-full h-fit overflow-hidden rounded-xl bg-white border border-[#EFF4FF] shadow-[0px_4px_12px_0px_#061B3A0A]"
+                >
+                  <div className="flex flex-row items-center justify-between w-full h-28 px-6 bg-[#FF6B1A]">
                     <div className="flex flex-col items-start gap-y-1">
-                      <span className="font-sans font-normal text-[10px] leading-4 text-[#52688C]">
-                        Validity Period
+                      <span className="font-sans font-bold text-[40px] leading-10 tracking-[-1px] text-white">
+                        {Number(coupon.discountPercentage)}%
                       </span>
 
-                      <span className="font-sans font-semibold text-xs leading-4 text-[#061B3A]">
-                        {coupon.startAt} – {coupon.endAt}
+                      <span className="font-sans font-semibold text-xs leading-4 text-white">
+                        DISCOUNT OFF
                       </span>
                     </div>
 
-                    {/* REMAINING USES */}
-                    <div className="flex flex-col items-end gap-y-1">
-                      <span className="font-sans font-normal text-[10px] leading-4 text-[#52688C]">
-                        Remaining
-                      </span>
+                    <span className="px-3 py-1 rounded-full bg-white font-sans font-semibold text-[10px] leading-4 text-[#061B3A]">
+                      {isExpired
+                        ? 'EXPIRED'
+                        : isAvailable
+                          ? 'ACTIVE'
+                          : 'INACTIVE'}
+                    </span>
+                  </div>
 
-                      <span className="font-sans font-semibold text-xs leading-4 text-[#FF6B1A]">
-                        {coupon.remainingUses}/{coupon.quota} Use
-                      </span>
+                  <div className="flex flex-col items-start w-full h-fit gap-y-4 px-6 py-6">
+                    <div className="flex flex-col items-start w-full h-fit gap-y-1">
+                      <h3 className="font-sans font-bold text-lg leading-6 text-[#061B3A]">
+                        Referral Reward
+                      </h3>
+
+                      <p className="font-sans font-normal text-xs leading-4 text-[#52688C]">
+                        Received by using a referral code during registration
+                      </p>
+                    </div>
+
+                    <div className="flex flex-row items-center justify-between w-full h-fit gap-x-3 px-4 py-3 rounded-lg bg-[#EFF4FF]">
+                      <div className="flex flex-col items-start min-w-0 h-fit gap-y-1">
+                        <span className="font-sans font-medium text-[10px] leading-4 text-[#52688C]">
+                          COUPON CODE
+                        </span>
+
+                        <span className="font-sans font-bold text-xs leading-5 text-[#061B3A] break-all">
+                          {coupon.code}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCoupon(coupon.code)}
+                        className="flex flex-row items-center justify-center shrink-0 w-fit h-9 gap-x-2 px-4 rounded-full bg-[#061B3A] cursor-pointer"
+                      >
+                        <span className="font-sans font-semibold text-xs leading-4 text-white">
+                          Copy
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-row items-start justify-between w-full h-fit gap-x-3 pt-3 border-t border-[#EFF4FF]">
+                      <div className="flex flex-col items-start gap-y-1">
+                        <span className="font-sans font-normal text-[10px] leading-4 text-[#52688C]">
+                          Validity Period
+                        </span>
+
+                        <span className="font-sans font-semibold text-xs leading-4 text-[#061B3A]">
+                          {formatDate(coupon.startAt)} –{' '}
+                          {formatDate(coupon.endAt)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-y-1">
+                        <span className="font-sans font-normal text-[10px] leading-4 text-[#52688C]">
+                          Remaining
+                        </span>
+
+                        <span className="font-sans font-semibold text-xs leading-4 text-[#FF6B1A]">
+                          {coupon.quota}/{coupon.quota} Use
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
-          /* EMPTY STATE - NO REWARD COUPONS */
           <div className="flex flex-col items-center justify-center w-full h-64 gap-y-3">
-            {/* ICON BACKGROUND */}
             <div className="flex flex-row items-center justify-center w-16 h-16 rounded-full bg-[#EFF4FF] border border-[#DEE9FC]">
               <span className="font-sans font-bold text-2xl text-[#52688C]">
                 %
               </span>
             </div>
 
-            {/* HEADING */}
             <h3 className="font-sans font-bold text-xl leading-7 text-[#061B3A]">
               No Reward Coupons Yet
             </h3>
 
-            {/* DESCRIPTION */}
             <p className="font-sans font-normal text-sm leading-5 text-center text-[#52688C]">
               You don&apos;t have any reward coupons yet.
             </p>

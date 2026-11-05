@@ -5,9 +5,13 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, UserRound } from "lucide-react";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export default function OrganizerNavbar() {
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+
+  const username = useAuthStore((state) => state.username);
+  const role = useAuthStore((state) => state.role);
 
   return (
     <header className="relative z-30 h-[76px] w-full border-b border-[#E7ECF7] bg-white">
@@ -53,21 +57,21 @@ export default function OrganizerNavbar() {
               <UserRound size={17} />
             </span>
 
-            {/* Nama organizer sementara, nanti dari API */}
             <span className="hidden text-left sm:block">
               <span className="block text-[12px] font-bold text-[#061B3A]">
-                Organizer
+                {username || ""}
               </span>
             </span>
 
-            <span className="hidden rounded bg-[#061B3A] px-2 py-1 text-[9px] font-bold text-white lg:block">
-              EVENT ORGANIZER
-            </span>
+            {role === "EO" && (
+              <span className="hidden rounded bg-[#061B3A] px-2 py-1 text-[9px] font-bold text-white lg:block">
+                EVENT ORGANIZER
+              </span>
+            )}
 
             <ChevronDown size={14} className="text-[#061B3A]" />
           </button>
 
-          {/* CONDITIONAL RENDERING: Account dropdown */}
           {showAccountMenu && (
             <div
               role="menu"
@@ -84,7 +88,7 @@ export default function OrganizerNavbar() {
 
               <Link
                 role="menuitem"
-                href="/organizer/dashboard"
+                href="/organizer-preview/dashboard"
                 onClick={() => setShowAccountMenu(false)}
                 className="block rounded-md px-3 py-2 text-sm hover:bg-[#F0F4FF]"
               >

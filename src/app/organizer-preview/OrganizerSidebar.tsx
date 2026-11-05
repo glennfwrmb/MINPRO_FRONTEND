@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -8,7 +9,6 @@ import {
   CreditCard,
   UsersRound,
   UserRound,
-  Ticket,
   LockKeyhole,
 } from 'lucide-react';
 
@@ -40,7 +40,7 @@ const menu = [
   },
   {
     label: 'Security & Password',
-    href: '/organizer/profile/security',
+    href: '/organizer/profile/SecurityPassword',
     icon: LockKeyhole,
   },
 ];
@@ -60,13 +60,13 @@ export default function OrganizerSidebar() {
           className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"
         >
           {menu.map(({ label, href, icon: Icon }) => {
-            // Menentukan menu yang sedang aktif berdasarkan URL
             const active =
               pathname === href ||
-              (href === '/organizer/dashboard' &&
-                pathname === '/organizer-preview/dashboard') ||
-              (href === '/organizer/events' &&
-                pathname.startsWith('/organizer/events/'));
+              (href === '/organizer-preview/events' &&
+                pathname.startsWith('/organizer-preview/events/')) ||
+              (href === '/organizer-preview/transactions' &&
+                pathname.startsWith('/organizer-preview/transactions/'));
+
             return (
               <Link
                 key={href}

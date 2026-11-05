@@ -1,3 +1,4 @@
+
 import { IconType } from "react-icons";
 import { FiCalendar, FiCreditCard, FiGrid, FiShoppingBag, FiUser } from "react-icons/fi";
 import { MdOutlineConfirmationNumber } from "react-icons/md";
@@ -19,7 +20,8 @@ export const ACCOUNT_LINKS: Record<UserRole, AccountLink[]> = {
     { label: "Riwayat Transaksi", href: "/transaction", icon: FiShoppingBag },
   ],
   EO: [
-    { label: "Dashboard", href: "/organizer/dashboard", icon: FiGrid },
+    { label: "Dashboard", href: "/organizer-preview/dashboard", icon: FiGrid },
+    { label: "Profil Saya", href: "/organizer/profile", icon: FiUser },
     { label: "Event Saya", href: "/organizer/events", icon: FiCalendar },
     { label: "Kelola Transaksi", href: "/organizer/transactions", icon: FiCreditCard },
   ],
