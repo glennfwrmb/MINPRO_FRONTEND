@@ -1,11 +1,14 @@
-
 'use client';
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
+
 import { axiosInstance } from '@/lib/axios-instance.lib';
+import { useAuthStore } from '@/store/useAuthStore';
 
 type LoginFormData = {
   email: string;
@@ -26,17 +29,24 @@ type LoginResponse = {
 
 export default function Login() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
+  // ZUSTAND AUTH STORE
+  const setAuth = useAuthStore((state) => state.setAuth);
+
+  // FORM DATA
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
     password: '',
   });
 
+  // STATES
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // HANDLE INPUT CHANGE
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
 
@@ -53,6 +63,7 @@ export default function Login() {
     setErrorMessage('');
   };
 
+  // VALIDATE FORM
   const validateForm = () => {
     const errors: FieldErrors = {};
 
@@ -71,6 +82,7 @@ export default function Login() {
     return Object.keys(errors).length === 0;
   };
 
+  // HANDLE LOGIN
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
@@ -80,6 +92,7 @@ export default function Login() {
     setIsLoading(true);
 
     try {
+      // SEND LOGIN REQUEST TO BACKEND
       const response = await axiosInstance.post<LoginResponse>(
         '/api/v1/auth/login',
         {
@@ -88,14 +101,32 @@ export default function Login() {
         },
       );
 
-      const role = response.data.data.role;
+      // GET USER DATA FROM BACKEND
+      const user = response.data.data;
 
-      if (role === 'CUSTOMER') {
-        router.push('/');
-      } else if (role === 'EO') {
-        router.push('/organizer/profile');
-      } else {
+      // VALIDATE USER ROLE
+      if (user.role !== 'CUSTOMER' && user.role !== 'EO') {
         setErrorMessage('Unknown account role');
+        return;
+      }
+
+      // SAVE USER DATA TO ZUSTAND
+      setAuth({
+        username: user.username ?? user.email.split('@')[0],
+        email: user.email,
+        role: user.role,
+      });
+
+      // REFRESH AUTH SESSION IN REACT QUERY
+      await queryClient.invalidateQueries({
+        queryKey: ['auth', 'me'],
+      });
+
+      // REDIRECT BASED ON USER ROLE
+      if (user.role === 'CUSTOMER') {
+        router.replace('/');
+      } else if (user.role === 'EO') {
+        router.replace('/organizer/dashboard');
       }
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -168,12 +199,11 @@ export default function Login() {
                 required
                 aria-invalid={!!fieldErrors.email}
                 className={`flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-3.5 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border outline-none ${
-                  fieldErrors.email
-                    ? 'border-red-500'
-                    : 'border-[#CBD5E1]'
+                  fieldErrors.email ? 'border-red-500' : 'border-[#CBD5E1]'
                 }`}
               />
 
+              {/* EMAIL ERROR */}
               {fieldErrors.email && (
                 <p role="alert" className="mt-1 text-xs text-red-600">
                   {fieldErrors.email}
@@ -205,13 +235,11 @@ export default function Login() {
                 required
                 aria-invalid={!!fieldErrors.password}
                 className={`flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-11 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border outline-none ${
-                  fieldErrors.password
-                    ? 'border-red-500'
-                    : 'border-[#CBD5E1]'
+                  fieldErrors.password ? 'border-red-500' : 'border-[#CBD5E1]'
                 }`}
               />
 
-              {/* BUTTON */}
+              {/* SHOW / HIDE PASSWORD BUTTON */}
               <button
                 type="button"
                 onClick={() => setShowPassword((previous) => !previous)}
@@ -226,6 +254,7 @@ export default function Login() {
                 )}
               </button>
 
+              {/* PASSWORD ERROR */}
               {fieldErrors.password && (
                 <p role="alert" className="mt-1 text-xs text-red-600">
                   {fieldErrors.password}
@@ -235,12 +264,12 @@ export default function Login() {
 
             {/* FORGOT PASSWORD LINK */}
             <div className="flex flex-row items-center justify-end w-full h-fit">
-              <a
+              <Link
                 href="/forgot-password"
                 className="font-inter font-normal text-sm text-[#E85D2A] leading-5 tracking-normal"
               >
                 Forgot Password?
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -251,7 +280,7 @@ export default function Login() {
             </p>
           )}
 
-          {/* SIGN IN - BUTTON */}
+          {/* SIGN IN BUTTON */}
           <button
             type="submit"
             disabled={isLoading}
@@ -270,12 +299,12 @@ export default function Login() {
             </span>
 
             {/* LINK - CREATE ACCOUNT */}
-            <a
+            <Link
               href="/register"
               className="font-inter font-medium text-sm text-[#E85D2A] leading-5 tracking-normal"
             >
               Create Account
-            </a>
+            </Link>
           </div>
         </form>
       </div>

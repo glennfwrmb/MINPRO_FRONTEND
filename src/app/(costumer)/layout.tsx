@@ -1,17 +1,10 @@
 
-import NavbarSection from '@/components/layout/navbar';
-import Footer from '@/components/layout/auth-footer';
+import type { ReactNode } from "react";
 
 export default function CustomerLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  return (
-    <>
-      <NavbarSection />
-      <main>{children}</main>
-      <Footer />
-    </>
-  );
+  return <>{children}</>;
 }
