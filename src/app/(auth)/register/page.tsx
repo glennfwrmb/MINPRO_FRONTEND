@@ -4,6 +4,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
+import { Eye, EyeOff } from 'lucide-react';
 import { axiosInstance } from '@/lib/axios-instance.lib';
 
 type AccountType = 'CUSTOMER' | 'EO';
@@ -16,6 +17,71 @@ type RegisterFormData = {
   nik: string;
   nib: string;
   referralCode: string;
+};
+
+type FieldErrors = Partial<Record<keyof RegisterFormData | 'agreeTerms', string>>;
+
+const validateField = (
+  name: keyof RegisterFormData,
+  value: string,
+  data: RegisterFormData,
+): string => {
+  switch (name) {
+    case 'email':
+      if (!value.trim()) return 'Email is required';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+        return 'Please enter a valid email address';
+      }
+      return '';
+
+    case 'username':
+      if (!value.trim()) return 'Username is required';
+      if (value.trim().length < 3) {
+        return 'Username must be at least 3 characters';
+      }
+      return '';
+
+    case 'password':
+      if (!value) return 'Password is required';
+      if (value.length < 8) {
+        return 'Password must be at least 8 characters';
+      }
+      if (!/[A-Z]/.test(value)) {
+        return 'Password must contain at least 1 uppercase letter';
+      }
+      if (!/[a-z]/.test(value)) {
+        return 'Password must contain at least 1 lowercase letter';
+      }
+      if (!/[0-9]/.test(value)) {
+        return 'Password must contain at least 1 number';
+      }
+      if (!/[^A-Za-z0-9]/.test(value)) {
+        return 'Password must contain at least 1 special character';
+      }
+      return '';
+
+    case 'confirmPassword':
+      if (!value) return 'Please confirm your password';
+      if (value !== data.password) return 'Passwords do not match';
+      return '';
+
+    case 'nik':
+      if (!value) return 'NIK is required';
+      if (!/^[0-9]{16}$/.test(value)) {
+        return 'NIK must contain exactly 16 digits';
+      }
+      return '';
+
+    case 'nib':
+      if (!value) return 'NIB is required';
+      if (!/^[0-9]{13}$/.test(value)) {
+        return 'NIB must contain exactly 13 digits';
+      }
+      return '';
+
+    default:
+      return '';
+  }
 };
 
 export default function RegisterPage() {
@@ -38,61 +104,95 @@ export default function RegisterPage() {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [touchedFields, setTouchedFields] = useState<
+    Partial<Record<keyof RegisterFormData, boolean>>
+  >({});
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
+    const field = name as keyof RegisterFormData;
 
-    setFormData((previous) => ({
+    const updatedData = {
+      ...formData,
+      [field]: value,
+    };
+
+    setFormData(updatedData);
+    setErrorMessage('');
+
+    if (touchedFields[field] || fieldErrors[field]) {
+      setFieldErrors((previous) => ({
+        ...previous,
+        [field]: validateField(field, value, updatedData),
+        ...(field === 'password' &&
+        (touchedFields.confirmPassword || previous.confirmPassword)
+          ? {
+              confirmPassword: validateField(
+                'confirmPassword',
+                updatedData.confirmPassword,
+                updatedData,
+              ),
+            }
+          : {}),
+      }));
+    }
+  };
+
+  const handleBlur = (field: keyof RegisterFormData) => {
+    setTouchedFields((previous) => ({
       ...previous,
-      [name]: value,
+      [field]: true,
     }));
+
+    setFieldErrors((previous) => ({
+      ...previous,
+      [field]: validateField(field, formData[field], formData),
+    }));
+  };
+
+  const validateForm = () => {
+    const errors: FieldErrors = {};
+
+    const fields: (keyof RegisterFormData)[] = [
+      'email',
+      'username',
+      'password',
+      'confirmPassword',
+    ];
+
+    if (accountType === 'EO') {
+      fields.push('nik', 'nib');
+    }
+
+    for (const field of fields) {
+      const message = validateField(field, formData[field], formData);
+      if (message) {
+        errors[field] = message;
+      }
+    }
+
+    if (!agreeTerms) {
+      errors.agreeTerms = 'Please confirm that your information is accurate';
+    }
+
+    setFieldErrors(errors);
+
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleAccountTypeChange = (type: AccountType) => {
+    setAccountType(type);
+    setErrorMessage('');
+    setFieldErrors({});
+    setTouchedFields({});
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage('Passwords do not match');
-      return;
-    }
-
-    if (!agreeTerms) {
-      setErrorMessage('Please confirm that your information is accurate');
-      return;
-    }
-
-    const password = formData.password;
-
-    if (
-      password.length < 8 ||
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      !/[0-9]/.test(password) ||
-      !/[^A-Za-z0-9]/.test(password)
-    ) {
-      setErrorMessage(
-        'Password must contain at least 8 characters, uppercase, lowercase, number, and special character',
-      );
-      return;
-    }
-
-    if (formData.username.trim().length < 3) {
-      setErrorMessage('Username must be at least 3 characters');
-      return;
-    }
-
-    if (accountType === 'EO') {
-      if (!/^[0-9]{16}$/.test(formData.nik)) {
-        setErrorMessage('NIK must contain exactly 16 digits');
-        return;
-      }
-
-      if (!/^[0-9]{13}$/.test(formData.nib)) {
-        setErrorMessage('NIB must contain exactly 13 digits');
-        return;
-      }
-    }
+    if (!validateForm()) return;
 
     setIsLoading(true);
 
@@ -116,7 +216,9 @@ export default function RegisterPage() {
               email: formData.email.trim(),
               password: formData.password,
               ...(formData.referralCode.trim()
-                ? { referralCode: formData.referralCode.trim().toUpperCase() }
+                ? {
+                    referralCode: formData.referralCode.trim().toUpperCase(),
+                  }
                 : {}),
             };
 
@@ -127,11 +229,29 @@ export default function RegisterPage() {
       if (axios.isAxiosError(error)) {
         const message = error.response?.data?.message;
 
-        setErrorMessage(
+        const serverMessage =
           typeof message === 'string'
             ? message
-            : 'Registration failed. Please check your information.',
-        );
+            : 'Registration failed. Please check your information.';
+
+        const duplicateFields: Record<string, keyof RegisterFormData> = {
+          'Email already exists': 'email',
+          'Username already exists': 'username',
+          'NIK already exists': 'nik',
+          'NIB already exists': 'nib',
+          'Referral code not found': 'referralCode',
+        };
+
+        const errorField = duplicateFields[serverMessage];
+
+        if (errorField) {
+          setFieldErrors((previous) => ({
+            ...previous,
+            [errorField]: serverMessage,
+          }));
+        } else {
+          setErrorMessage(serverMessage);
+        }
       } else {
         setErrorMessage('Something went wrong. Please try again.');
       }
@@ -139,6 +259,13 @@ export default function RegisterPage() {
       setIsLoading(false);
     }
   };
+
+  const inputClassName = (field: keyof RegisterFormData) =>
+    `w-full h-11 rounded-lg bg-white border outline-none ${
+      fieldErrors[field]
+        ? 'border-red-500 focus:border-red-500'
+        : 'border-[#E5E7EB] focus:border-[#E85D2A]'
+    }`;
 
   return (
     <div className="flex flex-row items-center justify-center w-full h-fit px-4 py-10">
@@ -167,11 +294,11 @@ export default function RegisterPage() {
           {/* FORM ELEMENTS */}
           <form
             onSubmit={handleSubmit}
+            noValidate
             className="flex flex-col items-start w-full h-fit gap-y-3.75 pb-1"
           >
             {/* ACCOUNT TYPE */}
             <fieldset className="flex flex-col items-start w-full h-fit gap-y-2">
-              {/* LABEL */}
               <legend className="flex flex-col items-start w-full h-fit font-sans font-semibold text-sm text-[#10213B] leading-[19.5px]">
                 Account Type
               </legend>
@@ -179,7 +306,7 @@ export default function RegisterPage() {
 
             {/* RADIOGROUP - ACCOUNT TYPE */}
             <div className="flex flex-row items-center w-full h-fit gap-x-3">
-              {/* LABEL - OPTION 1 */}
+              {/* CUSTOMER OPTION */}
               <label
                 className={`flex flex-row flex-1 items-center justify-center h-fit px-3 py-3 rounded-xl border-2 cursor-pointer ${
                   accountType === 'CUSTOMER'
@@ -192,16 +319,11 @@ export default function RegisterPage() {
                   name="accountType"
                   value="CUSTOMER"
                   checked={accountType === 'CUSTOMER'}
-                  onChange={() => {
-                    setAccountType('CUSTOMER');
-                    setErrorMessage('');
-                  }}
+                  onChange={() => handleAccountTypeChange('CUSTOMER')}
                   className="sr-only"
                 />
 
-                {/* CONTAINER */}
                 <div className="flex flex-row items-center justify-start w-fit h-fit gap-2">
-                  {/* BACKGROUND + BORDER */}
                   <span
                     className={`flex flex-row items-center justify-center w-4 h-4 rounded-full bg-white border-2 ${
                       accountType === 'CUSTOMER'
@@ -214,7 +336,6 @@ export default function RegisterPage() {
                     )}
                   </span>
 
-                  {/* CONTAINER */}
                   <div className="w-fit h-fit">
                     <span className="block font-sans font-semibold text-sm text-[#10213B] leading-[19.5px] tracking-normal">
                       Customer / Attendees
@@ -223,7 +344,7 @@ export default function RegisterPage() {
                 </div>
               </label>
 
-              {/* LABEL - OPTION 2 */}
+              {/* EO OPTION */}
               <label
                 className={`flex flex-row flex-1 items-center justify-center h-fit px-3 py-3 rounded-xl border-2 cursor-pointer ${
                   accountType === 'EO'
@@ -236,16 +357,11 @@ export default function RegisterPage() {
                   name="accountType"
                   value="EO"
                   checked={accountType === 'EO'}
-                  onChange={() => {
-                    setAccountType('EO');
-                    setErrorMessage('');
-                  }}
+                  onChange={() => handleAccountTypeChange('EO')}
                   className="sr-only"
                 />
 
-                {/* CONTAINER */}
                 <div className="flex flex-row items-center justify-start w-fit h-fit gap-2">
-                  {/* BACKGROUND + BORDER */}
                   <span
                     className={`flex flex-row items-center justify-center w-4 h-4 rounded-full bg-white border-2 ${
                       accountType === 'EO'
@@ -258,7 +374,6 @@ export default function RegisterPage() {
                     )}
                   </span>
 
-                  {/* CONTAINER */}
                   <div className="w-fit h-fit">
                     <span className="block font-sans font-semibold text-sm text-[#10213B] leading-[19.5px] tracking-normal">
                       Event Organizer (EO)
@@ -279,17 +394,25 @@ export default function RegisterPage() {
                 </span>
               </label>
 
-              {/* INPUT */}
               <input
                 type="email"
                 id="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
+                onBlur={() => handleBlur('email')}
                 required
                 autoComplete="email"
-                className="w-full h-11 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                aria-invalid={!!fieldErrors.email}
+                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+                className={inputClassName('email')}
               />
+
+              {fieldErrors.email && (
+                <p id="email-error" role="alert" className="text-xs text-red-600">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             {/* NIK & NIB - EVENT ORGANIZER ONLY */}
@@ -310,13 +433,21 @@ export default function RegisterPage() {
                     name="nik"
                     value={formData.nik}
                     onChange={handleChange}
+                    onBlur={() => handleBlur('nik')}
                     inputMode="numeric"
                     maxLength={16}
                     pattern="[0-9]{16}"
                     placeholder="Enter 16-digit NIK"
                     required
-                    className="w-full h-11 px-4 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                    aria-invalid={!!fieldErrors.nik}
+                    className={`${inputClassName('nik')} px-4`}
                   />
+
+                  {fieldErrors.nik && (
+                    <p role="alert" className="text-xs text-red-600">
+                      {fieldErrors.nik}
+                    </p>
+                  )}
                 </div>
 
                 {/* NIB */}
@@ -334,13 +465,21 @@ export default function RegisterPage() {
                     name="nib"
                     value={formData.nib}
                     onChange={handleChange}
+                    onBlur={() => handleBlur('nib')}
                     inputMode="numeric"
                     maxLength={13}
                     pattern="[0-9]{13}"
                     placeholder="Enter 13-digit NIB"
                     required
-                    className="w-full h-11 px-4 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                    aria-invalid={!!fieldErrors.nib}
+                    className={`${inputClassName('nib')} px-4`}
                   />
+
+                  {fieldErrors.nib && (
+                    <p role="alert" className="text-xs text-red-600">
+                      {fieldErrors.nib}
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -356,18 +495,25 @@ export default function RegisterPage() {
                 </span>
               </label>
 
-              {/* INPUT */}
               <input
                 type="text"
                 id="username"
                 name="username"
                 value={formData.username}
                 onChange={handleChange}
+                onBlur={() => handleBlur('username')}
                 required
                 minLength={3}
                 autoComplete="username"
-                className="w-full h-11 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                aria-invalid={!!fieldErrors.username}
+                className={inputClassName('username')}
               />
+
+              {fieldErrors.username && (
+                <p role="alert" className="text-xs text-red-600">
+                  {fieldErrors.username}
+                </p>
+              )}
             </div>
 
             {/* PASSWORD */}
@@ -381,36 +527,41 @@ export default function RegisterPage() {
                 </span>
               </label>
 
-              {/* CONTAINER */}
               <div className="relative flex flex-col items-start w-full h-fit">
-                {/* INPUT */}
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
+                  onBlur={() => handleBlur('password')}
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  className="w-full h-11 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                  aria-invalid={!!fieldErrors.password}
+                  className={`${inputClassName('password')} pr-12`}
                 />
 
-                {/* BUTTON */}
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword((previous) => !previous)}
                   aria-label={showPassword ? 'Hide Password' : 'Show Password'}
-                  className="absolute right-0 top-0 flex flex-row items-center justify-start w-fit h-fit pt-3.5 pb-3.5 pr-3.5 shrink-0 cursor-pointer"
+                  aria-pressed={showPassword}
+                  className="absolute right-0 top-0 flex flex-row items-center justify-center w-11 h-11 cursor-pointer"
                 >
-                  {/* SVG - EYE ICON */}
-                  <img
-                    src="/eye.svg"
-                    alt=""
-                    className="w-4 h-4"
-                  />
+                  {showPassword ? (
+                    <EyeOff size={17} className="text-[#10213B]" />
+                  ) : (
+                    <Eye size={17} className="text-[#10213B]" />
+                  )}
                 </button>
               </div>
+
+              {fieldErrors.password && (
+                <p role="alert" className="text-xs text-red-600">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             {/* CONFIRM PASSWORD */}
@@ -424,41 +575,46 @@ export default function RegisterPage() {
                 </span>
               </label>
 
-              {/* CONTAINER */}
               <div className="relative flex flex-col items-start w-full h-fit">
-                {/* INPUT */}
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   id="confirmPassword"
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
+                  onBlur={() => handleBlur('confirmPassword')}
                   required
                   autoComplete="new-password"
-                  className="w-full h-11 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                  aria-invalid={!!fieldErrors.confirmPassword}
+                  className={`${inputClassName('confirmPassword')} pr-12`}
                 />
 
-                {/* BUTTON */}
                 <button
                   type="button"
                   onClick={() =>
-                    setShowConfirmPassword(!showConfirmPassword)
+                    setShowConfirmPassword((previous) => !previous)
                   }
                   aria-label={
                     showConfirmPassword
                       ? 'Hide Confirm Password'
                       : 'Show Confirm Password'
                   }
-                  className="absolute right-0 top-0 flex flex-row items-center justify-start w-fit h-fit pt-3.5 pb-3.5 pr-3.5 shrink-0 cursor-pointer"
+                  aria-pressed={showConfirmPassword}
+                  className="absolute right-0 top-0 flex flex-row items-center justify-center w-11 h-11 cursor-pointer"
                 >
-                  {/* SVG - EYE ICON */}
-                  <img
-                    src="/eye.svg"
-                    alt=""
-                    className="w-4 h-4"
-                  />
+                  {showConfirmPassword ? (
+                    <EyeOff size={17} className="text-[#10213B]" />
+                  ) : (
+                    <Eye size={17} className="text-[#10213B]" />
+                  )}
                 </button>
               </div>
+
+              {fieldErrors.confirmPassword && (
+                <p role="alert" className="text-xs text-red-600">
+                  {fieldErrors.confirmPassword}
+                </p>
+              )}
             </div>
 
             {/* REFERRAL CODE - CUSTOMER ONLY */}
@@ -483,44 +639,58 @@ export default function RegisterPage() {
                   name="referralCode"
                   value={formData.referralCode}
                   onChange={handleChange}
-                  className="w-full h-11 rounded-lg bg-white border border-[#E5E7EB] outline-none"
+                  className={inputClassName('referralCode')}
                 />
+
+                {fieldErrors.referralCode && (
+                  <p role="alert" className="text-xs text-red-600">
+                    {fieldErrors.referralCode}
+                  </p>
+                )}
               </div>
             )}
 
             {/* TERM CHECKBOX - LABEL */}
-            <div className="flex flex-row items-start w-full h-fit gap-x-2.5 pt-1.25 pb-2.25">
-              {/* INPUT MARGIN */}
-              <div className="flex flex-col items-start w-4 h-4.5 pt-0.5">
-                {/* INPUT - CHECKBOX */}
-                <input
-                  type="checkbox"
-                  id="agreeTerms"
-                  name="agreeTerms"
-                  checked={agreeTerms}
-                  onChange={(event) =>
-                    setAgreeTerms(event.target.checked)
-                  }
-                  required
-                  className="w-4 h-4 rounded-[2.5px] bg-white border border-[#767676]"
-                />
+            <div className="flex flex-col items-start w-full h-fit gap-y-1">
+              <div className="flex flex-row items-start w-full h-fit gap-x-2.5 pt-1.25 pb-2.25">
+                <div className="flex flex-col items-start w-4 h-4.5 pt-0.5">
+                  <input
+                    type="checkbox"
+                    id="agreeTerms"
+                    name="agreeTerms"
+                    checked={agreeTerms}
+                    onChange={(event) => {
+                      setAgreeTerms(event.target.checked);
+                      if (event.target.checked) {
+                        setFieldErrors((previous) => ({
+                          ...previous,
+                          agreeTerms: '',
+                        }));
+                      }
+                    }}
+                    required
+                    className="w-4 h-4 rounded-[2.5px] bg-white border border-[#767676]"
+                  />
+                </div>
+
+                <label
+                  htmlFor="agreeTerms"
+                  className="w-fit h-fit font-sans font-semibold text-sm text-[#E85D2A] leading-[16.3px] tracking-normal pt-px cursor-pointer"
+                >
+                  I confirm that the information provided is accurate.
+                </label>
               </div>
 
-              {/* TEXT */}
-              <label
-                htmlFor="agreeTerms"
-                className="w-fit h-fit font-sans font-semibold text-sm text-[#E85D2A] leading-[16.3px] tracking-normal pt-px cursor-pointer"
-              >
-                I confirm that the information provided is accurate.
-              </label>
+              {fieldErrors.agreeTerms && (
+                <p role="alert" className="text-xs text-red-600">
+                  {fieldErrors.agreeTerms}
+                </p>
+              )}
             </div>
 
-            {/* ERROR MESSAGE */}
+            {/* SERVER ERROR MESSAGE */}
             {errorMessage && (
-              <p
-                role="alert"
-                className="w-full text-sm text-red-600 leading-5"
-              >
+              <p role="alert" className="w-full text-sm text-red-600 leading-5">
                 {errorMessage}
               </p>
             )}
@@ -531,7 +701,6 @@ export default function RegisterPage() {
               disabled={isLoading}
               className="flex flex-row items-center justify-center w-full h-12 pt-[11.75px] pb-[13.25px] rounded-xl bg-[#E85D2A] shadow-[0px_1px_2px_0px_#0000000D] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {/* TEXT */}
               <span className="w-fit h-fit font-sans font-semibold text-[15px] text-white leading-[22.5px] tracking-normal">
                 {isLoading ? 'Creating Account...' : 'Create Account'}
               </span>
@@ -544,7 +713,6 @@ export default function RegisterPage() {
               Already have a Jovlen account?
             </span>
 
-            {/* LINK - SIGN IN */}
             <a
               href="/login"
               className="font-sans font-semibold text-[13px] text-[#E85D2A] leading-[19.5px] tracking-normal"

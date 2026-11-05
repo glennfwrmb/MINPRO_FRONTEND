@@ -1,5 +1,119 @@
 
+'use client';
+
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
+import { Eye, EyeOff } from 'lucide-react';
+import { axiosInstance } from '@/lib/axios-instance.lib';
+
+type LoginFormData = {
+  email: string;
+  password: string;
+};
+
+type FieldErrors = Partial<Record<keyof LoginFormData, string>>;
+
+type LoginResponse = {
+  success: boolean;
+  message: string;
+  data: {
+    role: 'CUSTOMER' | 'EO';
+    username: string;
+    email: string;
+  };
+};
+
 export default function Login() {
+  const router = useRouter();
+
+  const [formData, setFormData] = useState<LoginFormData>({
+    email: '',
+    password: '',
+  });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setFieldErrors((previous) => ({
+      ...previous,
+      [name]: '',
+    }));
+
+    setErrorMessage('');
+  };
+
+  const validateForm = () => {
+    const errors: FieldErrors = {};
+
+    if (!formData.email.trim()) {
+      errors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      errors.email = 'Please enter a valid email address';
+    }
+
+    if (!formData.password) {
+      errors.password = 'Password is required';
+    }
+
+    setFieldErrors(errors);
+
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage('');
+
+    if (!validateForm()) return;
+
+    setIsLoading(true);
+
+    try {
+      const response = await axiosInstance.post<LoginResponse>(
+        '/api/v1/auth/login',
+        {
+          email: formData.email.trim(),
+          password: formData.password,
+        },
+      );
+
+      const role = response.data.data.role;
+
+      if (role === 'CUSTOMER') {
+        router.push('/');
+      } else if (role === 'EO') {
+        router.push('/organizer/profile');
+      } else {
+        setErrorMessage('Unknown account role');
+      }
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const message = error.response?.data?.message;
+
+        setErrorMessage(
+          typeof message === 'string'
+            ? message
+            : 'Login failed. Please try again.',
+        );
+      } else {
+        setErrorMessage('Something went wrong. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     // LOGIN MAIN CONTENT CARD
     <div className="flex flex-row items-center justify-center w-full min-h-screen px-6 py-6 bg-[#F8FAFC]">
@@ -26,13 +140,15 @@ export default function Login() {
         </header>
 
         {/* FORM */}
-        <form className="relative flex flex-col items-start w-full h-fit gap-y-5">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="relative flex flex-col items-start w-full h-fit gap-y-5"
+        >
           {/* EMAIL FIELD */}
           <div className="flex flex-col items-start w-full h-fit">
             {/* LABEL */}
-            <label 
-              htmlFor="email" 
-              className="flex flex-col w-full h-fit">
+            <label htmlFor="email" className="flex flex-col w-full h-fit">
               <span className="font-inter font-semibold text-sm text-[#172554] leading-5 tracking-normal">
                 Email
               </span>
@@ -45,9 +161,24 @@ export default function Login() {
                 type="email"
                 id="email"
                 name="email"
+                value={formData.email}
+                onChange={handleChange}
                 placeholder="Enter your email"
-                className="flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-3.5 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border border-[#CBD5E1] outline-none"
+                autoComplete="email"
+                required
+                aria-invalid={!!fieldErrors.email}
+                className={`flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-3.5 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border outline-none ${
+                  fieldErrors.email
+                    ? 'border-red-500'
+                    : 'border-[#CBD5E1]'
+                }`}
               />
+
+              {fieldErrors.email && (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
           </div>
 
@@ -64,26 +195,42 @@ export default function Login() {
             <div className="relative flex flex-col items-start w-full h-fit py-2">
               {/* INPUT */}
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 id="password"
                 name="password"
+                value={formData.password}
+                onChange={handleChange}
                 placeholder="Enter your password"
                 autoComplete="current-password"
-                className="flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-11 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border border-[#CBD5E1] outline-none"
+                required
+                aria-invalid={!!fieldErrors.password}
+                className={`flex flex-row items-start justify-center w-full h-fit pl-3.5 pr-11 pt-[12.5px] pb-[12.5px] rounded-lg bg-white border outline-none ${
+                  fieldErrors.password
+                    ? 'border-red-500'
+                    : 'border-[#CBD5E1]'
+                }`}
               />
 
               {/* BUTTON */}
               <button
                 type="button"
+                onClick={() => setShowPassword((previous) => !previous)}
+                aria-label={showPassword ? 'Hide Password' : 'Show Password'}
+                aria-pressed={showPassword}
                 className="absolute right-0 top-3 flex flex-row items-center justify-start w-fit h-fit pt-3.5 pb-3.5 pr-3.5 shrink-0 cursor-pointer"
               >
-                {/* SVG - EYE ICON */}
-                <img
-                  src="/eye.svg"
-                  alt="Show Password"
-                  className="w-4 h-4"
-                />
+                {showPassword ? (
+                  <EyeOff size={16} className="text-[#475569]" />
+                ) : (
+                  <Eye size={16} className="text-[#475569]" />
+                )}
               </button>
+
+              {fieldErrors.password && (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             {/* FORGOT PASSWORD LINK */}
@@ -97,20 +244,27 @@ export default function Login() {
             </div>
           </div>
 
+          {/* SERVER ERROR MESSAGE */}
+          {errorMessage && (
+            <p role="alert" className="w-full text-sm text-red-600">
+              {errorMessage}
+            </p>
+          )}
+
           {/* SIGN IN - BUTTON */}
           <button
             type="submit"
-            className="flex flex-row items-center justify-center w-full h-11 pt-[11.5px] pb-[12.5px] rounded-xl bg-[#E85D2A] shadow-[0px_1px_2px_0px_#0000000D] cursor-pointer"
+            disabled={isLoading}
+            className="flex flex-row items-center justify-center w-full h-11 pt-[11.5px] pb-[12.5px] rounded-xl bg-[#E85D2A] shadow-[0px_1px_2px_0px_#0000000D] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {/* TEXT */}
             <span className="w-fit h-fit font-inter font-semibold text-sm text-white leading-5 tracking-normal">
-              Sign In
+              {isLoading ? 'Signing In...' : 'Sign In'}
             </span>
           </button>
 
           {/* CREATE ACCOUNT LINK */}
           <div className="flex flex-row items-center justify-center w-full h-fit gap-1 pt-[6.5px] pb-px">
-            {/* TEXT */}
             <span className="font-inter font-normal text-sm text-[#475569] leading-5 tracking-normal">
               Don't have a Jovlen account?
             </span>
