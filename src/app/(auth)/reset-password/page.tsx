@@ -19,9 +19,7 @@ type ResetPasswordPayload = {
 export default function ResetPassword() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const token = searchParams.get("token") ?? "";
-
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);

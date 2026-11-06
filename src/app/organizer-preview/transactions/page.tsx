@@ -1,10 +1,10 @@
 
-"use client";
+'use client';
 
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { axiosInstance } from "@/lib/axios-instance.lib";
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { axiosInstance } from '@/lib/axios-instance.lib';
 import {
   Search,
   ChevronRight,
@@ -14,18 +14,18 @@ import {
   Music2,
   FileText,
   ReceiptText,
-} from "lucide-react";
+} from 'lucide-react';
 
 type TransactionStatus =
-  | "WAITING_FOR_PAYMENT"
-  | "WAITING_FOR_CONFIRMATION"
-  | "PAID"
-  | "REJECTED"
-  | "EXPIRED"
-  | "CANCELLED";
+  | 'WAITING_FOR_PAYMENT'
+  | 'WAITING_FOR_CONFIRMATION'
+  | 'PAID'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'CANCELLED';
 
-type EventIcon = "running" | "tech" | "music" | "creative";
-type FilterValue = "ALL" | TransactionStatus;
+type EventIcon = 'running' | 'tech' | 'music' | 'creative';
+type FilterValue = 'ALL' | TransactionStatus;
 
 interface Transaction {
   id: string;
@@ -72,64 +72,72 @@ type TransactionsApiResponse = {
 };
 
 const filters: { label: string; value: FilterValue }[] = [
-  { label: "All", value: "ALL" },
-  { label: "Waiting for Payment", value: "WAITING_FOR_PAYMENT" },
-  { label: "Waiting for Confirmation", value: "WAITING_FOR_CONFIRMATION" },
-  { label: "Paid", value: "PAID" },
-  { label: "Rejected", value: "REJECTED" },
-  { label: "Expired", value: "EXPIRED" },
-  { label: "Cancelled", value: "CANCELLED" },
+  { label: 'All', value: 'ALL' },
+  { label: 'Waiting for Payment', value: 'WAITING_FOR_PAYMENT' },
+  { label: 'Waiting for Confirmation', value: 'WAITING_FOR_CONFIRMATION' },
+  { label: 'Paid', value: 'PAID' },
+  { label: 'Rejected', value: 'REJECTED' },
+  { label: 'Expired', value: 'EXPIRED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
 ];
 
 const statusLabels: Record<TransactionStatus, string> = {
-  WAITING_FOR_PAYMENT: "WAITING FOR PAYMENT",
-  WAITING_FOR_CONFIRMATION: "WAITING FOR CONFIRMATION",
-  PAID: "PAID",
-  REJECTED: "REJECTED",
-  EXPIRED: "EXPIRED",
-  CANCELLED: "CANCELLED",
+  WAITING_FOR_PAYMENT: 'WAITING FOR PAYMENT',
+  WAITING_FOR_CONFIRMATION: 'WAITING FOR CONFIRMATION',
+  PAID: 'PAID',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
 };
 
 const ITEMS_PER_PAGE = 4;
 
 function formatRupiah(value: number) {
-  return `Rp ${new Intl.NumberFormat("id-ID").format(value)}`;
+  return `Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
 }
 
 function formatDate(value: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "-";
+    return '-';
   }
 
-  return date.toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+  return date.toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
-// Mengambil transaksi asli milik Event Organizer dari backend.
+// Mengambil transaksi asli milik EO dari backend.
 async function getOrganizerTransactions(): Promise<Transaction[]> {
   const response = await axiosInstance.get<TransactionsApiResponse>(
-    "/api/v1/organizer-dashboard/transactions"
+    '/api/v1/organizer-dashboard/transactions',
   );
 
+  // Backend mengembalikan:
+  // { success, message, data: { transactions, totalTransactions } }
   const backendTransactions = response.data.data.transactions;
 
+  // Pastikan data benar-benar berbentuk array.
+  if (!Array.isArray(backendTransactions)) {
+    throw new Error('Invalid transactions response from backend');
+  }
+
+  // Ubah data backend menjadi format yang digunakan tabel frontend.
   return backendTransactions.map((item) => ({
     id: item.transactionCode,
     code: item.transactionCode,
     date: formatDate(item.createdAt),
-    eventName: item.events?.title ?? "Unknown Event",
-    eventCategory: item.events?.categories?.name ?? "",
-    eventIcon: "running" as EventIcon,
-    customerName: item.users?.username ?? "Unknown Customer",
-    customerEmail: item.users?.email ?? "",
+    eventName: item.events?.title ?? 'Unknown Event',
+    eventCategory: item.events?.categories?.name ?? '',
+    eventIcon: 'running' as EventIcon,
+    customerName: item.users?.username ?? 'Unknown Customer',
+    customerEmail: item.users?.email ?? '',
     quantity: item.quantity,
     amount: Number(item.finalAmount),
     status: item.status,
@@ -138,10 +146,10 @@ async function getOrganizerTransactions(): Promise<Transaction[]> {
 
 function EventIconBadge({ type }: { type: EventIcon }) {
   const styles: Record<EventIcon, string> = {
-    running: "bg-[#061B3A]",
-    tech: "bg-[#0D9488]",
-    music: "bg-[#FF6259]",
-    creative: "bg-[#5845E8]",
+    running: 'bg-[#061B3A]',
+    tech: 'bg-[#0D9488]',
+    music: 'bg-[#FF6259]',
+    creative: 'bg-[#5845E8]',
   };
 
   const icons = {
@@ -163,13 +171,13 @@ function EventIconBadge({ type }: { type: EventIcon }) {
 function StatusBadge({ status }: { status: TransactionStatus }) {
   const styles: Record<TransactionStatus, string> = {
     WAITING_FOR_CONFIRMATION:
-      "border-[#FCD77D] bg-[#FFFBEB] text-[#F97316]",
+      'border-[#FCD77D] bg-[#FFFBEB] text-[#F97316]',
     WAITING_FOR_PAYMENT:
-      "border-[#BFDBFE] bg-[#EFF6FF] text-[#3B82F6]",
-    PAID: "border-[#A7F3D0] bg-[#ECFDF5] text-[#10B981]",
-    REJECTED: "border-[#FECDD3] bg-[#FFF1F2] text-[#F43F5E]",
-    EXPIRED: "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]",
-    CANCELLED: "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]",
+      'border-[#BFDBFE] bg-[#EFF6FF] text-[#3B82F6]',
+    PAID: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#10B981]',
+    REJECTED: 'border-[#FECDD3] bg-[#FFF1F2] text-[#F43F5E]',
+    EXPIRED: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]',
+    CANCELLED: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]',
   };
 
   return (
@@ -195,8 +203,8 @@ function FilterButton({
   onClick: () => void;
 }) {
   const isActive = activeFilter === value;
-  const isAll = value === "ALL";
-  const isConfirmation = value === "WAITING_FOR_CONFIRMATION";
+  const isAll = value === 'ALL';
+  const isConfirmation = value === 'WAITING_FOR_CONFIRMATION';
 
   return (
     <button
@@ -204,30 +212,30 @@ function FilterButton({
       onClick={onClick}
       aria-pressed={isActive}
       className={[
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-3",
-        "text-[12px] leading-4 transition-colors",
+        'inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-3',
+        'text-[12px] leading-4 transition-colors',
         isActive && isAll
-          ? "border border-[#FFCEB5] bg-[#FFF3EC] font-semibold text-[#FF6B1A]"
+          ? 'border border-[#FFCEB5] bg-[#FFF3EC] font-semibold text-[#FF6B1A]'
           : isActive && isConfirmation
-            ? "border border-[#FCD77D] bg-[#FFFBEB] font-semibold text-[#C56A16]"
+            ? 'border border-[#FCD77D] bg-[#FFFBEB] font-semibold text-[#C56A16]'
             : isActive
-              ? "border border-[#FFCEB5] bg-[#FFF3EC] font-semibold text-[#FF6B1A]"
-              : "border border-transparent bg-transparent font-medium text-[#71809B] hover:bg-[#F6F8FF]",
-      ].join(" ")}
+              ? 'border border-[#FFCEB5] bg-[#FFF3EC] font-semibold text-[#FF6B1A]'
+              : 'border border-transparent bg-transparent font-medium text-[#71809B] hover:bg-[#F6F8FF]',
+      ].join(' ')}
     >
       <span>{label}</span>
 
       {(isAll || (isConfirmation && count > 0)) && (
         <span
           className={[
-            "flex h-[16px] min-w-[16px] items-center justify-center rounded-[5px] px-1",
-            "text-[10px] font-bold leading-[14px]",
+            'flex h-[16px] min-w-[16px] items-center justify-center rounded-[5px] px-1',
+            'text-[10px] font-bold leading-[14px]',
             isAll && isActive
-              ? "bg-[#FF6B1A] text-white"
+              ? 'bg-[#FF6B1A] text-white'
               : isConfirmation
-                ? "bg-[#F59E0B] text-white"
-                : "bg-[#EDF2FF] text-[#4D5E81]",
-          ].join(" ")}
+                ? 'bg-[#F59E0B] text-white'
+                : 'bg-[#EDF2FF] text-[#4D5E81]',
+          ].join(' ')}
         >
           {count}
         </span>
@@ -278,26 +286,32 @@ function NoTransactionsFound() {
 export default function TransactionsPage() {
   const router = useRouter();
 
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState<FilterValue>("ALL");
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<FilterValue>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
 
+  // React Query mengambil array transaksi dari fungsi API.
   const {
-    data: transactions = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ["organizer-dashboard-transactions"],
-    queryFn: getOrganizerTransactions,
-  });
+  data,
+  isLoading,
+  isError,
+  refetch,
+} = useQuery({
+  queryKey: ['organizer-dashboard-transactions'],
+  queryFn: getOrganizerTransactions,
+});
 
+const transactions: Transaction[] = Array.isArray(data)
+  ? data
+  : [];
+
+  // Filter hanya dijalankan terhadap array.
   const filteredTransactions = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
     return transactions.filter((transaction) => {
       const matchesFilter =
-        activeFilter === "ALL" || transaction.status === activeFilter;
+        activeFilter === 'ALL' || transaction.status === activeFilter;
 
       const matchesSearch =
         keyword.length === 0 ||
@@ -312,7 +326,7 @@ export default function TransactionsPage() {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)
+    Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE),
   );
 
   const safePage = Math.min(currentPage, totalPages);
@@ -320,7 +334,7 @@ export default function TransactionsPage() {
 
   const paginatedTransactions = filteredTransactions.slice(
     startIndex,
-    startIndex + ITEMS_PER_PAGE
+    startIndex + ITEMS_PER_PAGE,
   );
 
   const firstItem =
@@ -328,11 +342,11 @@ export default function TransactionsPage() {
 
   const lastItem = Math.min(
     startIndex + ITEMS_PER_PAGE,
-    filteredTransactions.length
+    filteredTransactions.length,
   );
 
   const confirmationCount = transactions.filter(
-    (transaction) => transaction.status === "WAITING_FOR_CONFIRMATION"
+    (transaction) => transaction.status === 'WAITING_FOR_CONFIRMATION',
   ).length;
 
   const isEmpty = transactions.length === 0;
@@ -356,7 +370,7 @@ export default function TransactionsPage() {
         </div>
 
         <p className="pt-2 text-[11px] leading-[16px] text-[#94A3B8]">
-          Total Recorded:{" "}
+          Total Recorded:{' '}
           <span className="font-bold text-[#061B3A]">
             {transactions.length} items
           </span>
@@ -392,9 +406,9 @@ export default function TransactionsPage() {
               value={filter.value}
               activeFilter={activeFilter}
               count={
-                filter.value === "ALL"
+                filter.value === 'ALL'
                   ? transactions.length
-                  : filter.value === "WAITING_FOR_CONFIRMATION"
+                  : filter.value === 'WAITING_FOR_CONFIRMATION'
                     ? confirmationCount
                     : 0
               }
@@ -447,18 +461,18 @@ export default function TransactionsPage() {
               <thead className="bg-[#F8FAFC]">
                 <tr className="h-[48px] border-b border-[#E2E8F0]">
                   {[
-                    "TRANSACTION CODE",
-                    "EVENT",
-                    "CUSTOMER",
-                    "AMOUNT",
-                    "STATUS",
-                    "ACTIONS",
+                    'TRANSACTION CODE',
+                    'EVENT',
+                    'CUSTOMER',
+                    'AMOUNT',
+                    'STATUS',
+                    'ACTIONS',
                   ].map((heading, index) => (
                     <th
                       key={heading}
                       scope="col"
                       className={`px-4 text-[11px] font-bold leading-4 text-[#94A3B8] ${
-                        index === 5 ? "text-right" : "text-left"
+                        index === 5 ? 'text-right' : 'text-left'
                       }`}
                     >
                       {heading}
@@ -511,11 +525,11 @@ export default function TransactionsPage() {
 
                         <p className="break-all text-[11px] leading-[16px] text-[#94A3B8]">
                           {transaction.customerEmail}
-                          {" • "}
-                          {transaction.quantity}{" "}
+                          {' • '}
+                          {transaction.quantity}{' '}
                           {transaction.quantity === 1
-                            ? "ticket"
-                            : "tickets"}
+                            ? 'ticket'
+                            : 'tickets'}
                         </p>
                       </div>
                     </td>
@@ -536,8 +550,8 @@ export default function TransactionsPage() {
                         onClick={() =>
                           router.push(
                             `/organizer-preview/transactions/${encodeURIComponent(
-                              transaction.code
-                            )}`
+                              transaction.code,
+                            )}`,
                           )
                         }
                         className="inline-flex h-[32px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[12px] font-semibold leading-4 text-[#061B3A] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] transition-colors hover:border-[#FF6B1A] hover:text-[#FF6B1A]"
@@ -558,14 +572,14 @@ export default function TransactionsPage() {
 
           <div className="mt-7 flex min-h-[32px] flex-wrap items-center justify-between gap-4">
             <p className="text-[12px] font-normal leading-[16px] text-[#4D5E81]">
-              Showing{" "}
+              Showing{' '}
               <span className="font-bold text-[#061B3A]">
                 {firstItem}–{lastItem}
-              </span>{" "}
-              of{" "}
+              </span>{' '}
+              of{' '}
               <span className="font-bold text-[#061B3A]">
                 {filteredTransactions.length}
-              </span>{" "}
+              </span>{' '}
               transactions
             </p>
 
@@ -582,19 +596,19 @@ export default function TransactionsPage() {
 
               {Array.from(
                 { length: totalPages },
-                (_, index) => index + 1
+                (_, index) => index + 1,
               ).map((page) => (
                 <button
                   key={page}
                   type="button"
                   onClick={() => setCurrentPage(page)}
                   aria-current={
-                    page === safePage ? "page" : undefined
+                    page === safePage ? 'page' : undefined
                   }
                   className={
                     page === safePage
-                      ? "flex h-[32px] w-[32px] items-center justify-center rounded-[8px] bg-[#FF6B1A] text-[12px] font-bold leading-[16px] text-white shadow-[0_1px_2px_0_rgba(255,107,26,0.3)]"
-                      : "flex h-[32px] w-[32px] items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white text-[12px] font-medium text-[#4D5E81] hover:bg-[#F8FAFC]"
+                      ? 'flex h-[32px] w-[32px] items-center justify-center rounded-[8px] bg-[#FF6B1A] text-[12px] font-bold leading-[16px] text-white shadow-[0_1px_2px_0_rgba(255,107,26,0.3)]'
+                      : 'flex h-[32px] w-[32px] items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white text-[12px] font-medium text-[#4D5E81] hover:bg-[#F8FAFC]'
                   }
                 >
                   {page}
