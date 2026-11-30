@@ -1,14 +1,13 @@
+'use client';
 
-"use client";
-
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
-import { AxiosError } from "axios";
-import { toast } from "react-toastify";
-import { Eye, EyeOff } from "lucide-react";
-import { axiosInstance } from "@/lib/axios-instance.lib";
+import { Suspense, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useMutation } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
+import { toast } from 'react-toastify';
+import { Eye, EyeOff } from 'lucide-react';
+import { axiosInstance } from '@/lib/axios-instance.lib';
 
 type ResetPasswordPayload = {
   token: string;
@@ -16,40 +15,39 @@ type ResetPasswordPayload = {
   confirmPassword: string;
 };
 
-export default function ResetPassword() {
+function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const token = searchParams.get('token') ?? '';
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: ResetPasswordPayload) => {
       const response = await axiosInstance.post(
-        "/api/v1/auth/reset-password",
+        '/api/v1/auth/reset-password',
         data,
       );
 
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Password reset successfully.");
+      toast.success('Password reset successfully.');
 
-      setNewPassword("");
-      setConfirmPassword("");
+      setNewPassword('');
+      setConfirmPassword('');
 
-      router.replace("/login");
+      router.replace('/login');
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
         toast.error(
-          error.response?.data?.message ??
-            "Failed to reset password.",
+          error.response?.data?.message ?? 'Failed to reset password.',
         );
       } else {
-        toast.error("Something went wrong. Please try again.");
+        toast.error('Something went wrong. Please try again.');
       }
     },
   });
@@ -58,12 +56,12 @@ export default function ResetPassword() {
     event.preventDefault();
 
     if (!token) {
-      toast.error("Reset token is missing. Please request a new link.");
+      toast.error('Reset token is missing. Please request a new link.');
       return;
     }
 
     if (newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters.");
+      toast.error('Password must be at least 8 characters.');
       return;
     }
 
@@ -74,13 +72,13 @@ export default function ResetPassword() {
       !/[^A-Za-z0-9]/.test(newPassword)
     ) {
       toast.error(
-        "Password must contain uppercase, lowercase, number, and special character.",
+        'Password must contain uppercase, lowercase, number, and special character.',
       );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match.");
+      toast.error('Passwords do not match.');
       return;
     }
 
@@ -121,10 +119,7 @@ export default function ResetPassword() {
           )}
 
           <div className="flex flex-col items-start w-full h-fit">
-            <label
-              htmlFor="newPassword"
-              className="flex flex-col w-full h-fit"
-            >
+            <label htmlFor="newPassword" className="flex flex-col w-full h-fit">
               <span className="font-inter font-semibold text-sm text-[#172554] leading-5 tracking-normal">
                 New Password
               </span>
@@ -132,7 +127,7 @@ export default function ResetPassword() {
 
             <div className="relative flex flex-col items-start w-full h-fit py-2">
               <input
-                type={showNewPassword ? "text" : "password"}
+                type={showNewPassword ? 'text' : 'password'}
                 id="newPassword"
                 name="newPassword"
                 value={newPassword}
@@ -147,9 +142,7 @@ export default function ResetPassword() {
               <button
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                aria-label={
-                  showNewPassword ? "Hide password" : "Show password"
-                }
+                aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-0 top-3 flex flex-row items-center justify-start w-fit h-fit pt-3.5 pb-3.5 pr-3.5 shrink-0 cursor-pointer"
               >
                 {showNewPassword ? (
@@ -173,13 +166,11 @@ export default function ResetPassword() {
 
             <div className="relative flex flex-col items-start w-full h-fit py-2">
               <input
-                type={showConfirmPassword ? "text" : "password"}
+                type={showConfirmPassword ? 'text' : 'password'}
                 id="confirmPassword"
                 name="confirmPassword"
                 value={confirmPassword}
-                onChange={(event) =>
-                  setConfirmPassword(event.target.value)
-                }
+                onChange={(event) => setConfirmPassword(event.target.value)}
                 placeholder="Confirm your new password"
                 autoComplete="new-password"
                 required
@@ -189,13 +180,11 @@ export default function ResetPassword() {
 
               <button
                 type="button"
-                onClick={() =>
-                  setShowConfirmPassword(!showConfirmPassword)
-                }
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 aria-label={
                   showConfirmPassword
-                    ? "Hide confirm password"
-                    : "Show confirm password"
+                    ? 'Hide confirm password'
+                    : 'Show confirm password'
                 }
                 className="absolute right-0 top-3 flex flex-row items-center justify-start w-fit h-fit pt-3.5 pb-3.5 pr-3.5 shrink-0 cursor-pointer"
               >
@@ -214,7 +203,7 @@ export default function ResetPassword() {
             className="flex flex-row items-center justify-center w-full h-11 pt-[11.5px] pb-[12.5px] rounded-xl bg-[#E85D2A] shadow-[0px_1px_2px_0px_#0000000D] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <span className="w-fit h-fit font-inter font-semibold text-sm text-white leading-5 tracking-normal">
-              {isPending ? "Resetting..." : "Reset Password"}
+              {isPending ? 'Resetting...' : 'Reset Password'}
             </span>
           </button>
 
@@ -229,5 +218,13 @@ export default function ResetPassword() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function ResetPassword() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 }
